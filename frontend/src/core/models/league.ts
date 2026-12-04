@@ -135,8 +135,12 @@ export interface LeagueSnapshot {
     teamId: number;
     number: number;
     captain: string;
+    active?: boolean;
+    version?: number;
+    withdrawnAt?: string | null;
     [key: string]: any;
   }[];
+  inactiveRegistrations: LeagueSnapshot['registrations'];
   matches: LeagueMatch[];
   standings: Record<number, Standing[]>;
   stats: PlayerStat[];

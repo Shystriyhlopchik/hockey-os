@@ -42,30 +42,34 @@
         {{
           vm.modal() === 'login'
             ? 'С возвращением.'
-            : vm.modal() === 'team'
-              ? 'Карточка команды'
-              : vm.modal() === 'player'
-                ? 'Карточка хоккеиста'
-                : vm.modal() === 'delete-player'
-                  ? 'Удаление игрока'
-                  : vm.modal() === 'tournament'
-                    ? 'Настройки турнира'
-                    : vm.modal() === 'user'
-                      ? 'Пользователь
+            : vm.modal() === 'edit-registration'
+              ? vm.form().active === false
+                ? 'Восстановление заявки'
+                : 'Редактирование заявки'
+              : vm.modal() === 'team'
+                ? 'Карточка команды'
+                : vm.modal() === 'player'
+                  ? 'Карточка хоккеиста'
+                  : vm.modal() === 'delete-player'
+                    ? 'Удаление игрока'
+                    : vm.modal() === 'tournament'
+                      ? 'Настройки турнира'
+                      : vm.modal() === 'user'
+                        ? 'Пользователь
       и права'
-                      : vm.modal() === 'registration'
-                        ? 'Сезонная заявка'
-                        : vm.modal() === 'calendar'
-                          ? 'Редактирование календаря'
-                          : vm.modal() === 'schedule'
-                            ? 'Календарь и площадка'
-                            : vm.modal() === 'playoff'
-                              ? 'Запуск плей-офф'
-                              : vm.modal() === 'season'
-                                ? 'Новый сезон'
-                                : vm.modal() === 'staff'
-                                  ? 'Назначение секретарей'
-                                  : 'Настройки сообщества'
+                        : vm.modal() === 'registration'
+                          ? 'Сезонная заявка'
+                          : vm.modal() === 'calendar'
+                            ? 'Редактирование календаря'
+                            : vm.modal() === 'schedule'
+                              ? 'Календарь и площадка'
+                              : vm.modal() === 'playoff'
+                                ? 'Запуск плей-офф'
+                                : vm.modal() === 'season'
+                                  ? 'Новый сезон'
+                                  : vm.modal() === 'staff'
+                                    ? 'Назначение секретарей'
+                                    : 'Настройки сообщества'
         }}
       </h2>
       @if (vm.error()) {
@@ -383,6 +387,44 @@
               </div>
             }
           }
+        }
+        @if (vm.modal() === 'edit-registration') {
+          <p>
+            <b>{{ vm.form().playerName }}</b
+            ><br />{{ vm.form().tournamentName }} · {{ vm.form().teamName }}
+          </p>
+          <p class="muted">
+            Номер действует только в этой заявке. В опубликованных протоколах сохранятся прежние
+            номера.
+          </p>
+          @if (vm.form().active === false) {
+            <p class="muted">
+              Заявка будет восстановлена после проверки номера, состава и правил турнира.
+            </p>
+          }
+          <div class="form-grid">
+            <label
+              >Игровой номер<input
+                type="number"
+                name="registrationNumber"
+                min="1"
+                max="99"
+                required
+                [ngModel]="vm.form().number"
+                (ngModelChange)="vm.patchForm(['number'], $event)"
+            /></label>
+            <label
+              >Капитан / ассистент<select
+                name="registrationCaptain"
+                [ngModel]="vm.form().captain"
+                (ngModelChange)="vm.patchForm(['captain'], $event)"
+              >
+                <option value="">Нет</option>
+                <option value="C">Капитан</option>
+                <option value="A">Ассистент</option>
+              </select></label
+            >
+          </div>
         }
         @if (vm.modal() === 'registration') {
           <p class="muted">

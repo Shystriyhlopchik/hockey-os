@@ -115,3 +115,20 @@ test('Penalty display keeps entry order and original indexes without changing sa
   );
   assert.deepEqual(penalties, original);
 });
+
+test('Newest goalie interval stays first while delete keeps the original stored interval index', () => {
+  const shifts = [
+    { playerId: 1, from: '00:00', to: '23:00' },
+    { playerId: 2, from: '23:00', to: '45:00' },
+    { playerId: 3, from: '00:00', to: '45:00' },
+  ];
+  const before = structuredClone(shifts);
+  const visible = newestEventEntries(shifts);
+  assert.equal(visible[0].event.playerId, 3);
+  assert.equal(visible[0].index, 2);
+  assert.deepEqual(
+    shifts.filter((_, index) => index !== visible[0].index).map((s) => s.playerId),
+    [1, 2],
+  );
+  assert.deepEqual(shifts, before);
+});

@@ -74,3 +74,45 @@ export function recentTournamentResults<T extends CalendarMatch>(
     'desc',
   ).slice(0, limit);
 }
+
+export function activeMatchFeed<T extends CalendarMatch>(
+  matches: readonly T[],
+  tournaments: readonly CalendarTournament[],
+  now = Date.now(),
+): T[] {
+  const active = tournaments.filter((tournament) => tournament.status === 'active');
+  return listPublicMatches(matches, active).filter(
+    (match) =>
+      match.status === 'completed' ||
+      (match.status === 'scheduled' &&
+        match.scheduleConfirmed === true &&
+        startTime(match) !== Infinity &&
+        startTime(match) >= now),
+  );
+}
+
+export function initialMatchIndex(matches: readonly CalendarMatch[]): number {
+  const next = matches.findIndex((match) => match.status === 'scheduled');
+  return Math.max(0, next === -1 ? matches.length - 1 : next - 1);
+}
+
+export function nearestArenaMatch<T extends CalendarMatch & { venue: string }>(
+  matches: readonly T[],
+  tournaments: readonly CalendarTournament[],
+  aliases: readonly string[],
+  now = Date.now(),
+): T | undefined {
+  const normalize = (value: string) =>
+    value
+      .normalize('NFKC')
+      .toLocaleLowerCase('ru-RU')
+      .replaceAll('ё', 'е')
+      .replace(/[^\p{L}\p{N}]/gu, '');
+  const names = new Set(aliases.map(normalize).filter(Boolean));
+  return upcomingActiveMatches(
+    matches.filter((match) => names.has(normalize(match.venue))),
+    tournaments,
+    now,
+    1,
+  )[0];
+}

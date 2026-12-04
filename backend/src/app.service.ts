@@ -33,13 +33,13 @@ const today=()=>new Date().toISOString().slice(0,10);
   async snapshot(actor?:Actor){
     const m=this.db.manager;
     const [community,seasons,allTournaments,teams,allPlayers,allRegs,matches,series,news]=await Promise.all([
-      m.find(Community),m.find(Season,{order:{startsOn:'DESC'}}),m.find(Tournament,{order:{id:'ASC'}}),m.find(Team,{order:{name:'ASC'}}),m.find(Player,{order:{lastName:'ASC'}}),m.find(Registration,{where:{active:true}}),m.find(Match,{order:{startsAt:'ASC',id:'ASC'}}),m.find(Series,{order:{id:'ASC'}}),m.find(News,{where:{deletedAt:IsNull(),...(!actor?{published:true}:{})},order:{publishedAt:'DESC',id:'DESC'},take:actor?50:6}),
+      m.find(Community),m.find(Season,{order:{startsOn:'DESC'}}),m.find(Tournament,{order:{id:'ASC'}}),m.find(Team,{order:{name:'ASC'}}),m.find(Player,{order:{lastName:'ASC'}}),m.find(Registration,{where:actor?{}:{active:true}}),m.find(Match,{order:{startsAt:'ASC',id:'ASC'}}),m.find(Series,{order:{id:'ASC'}}),m.find(News,{where:{deletedAt:IsNull(),...(!actor?{published:true}:{})},order:{publishedAt:'DESC',id:'DESC'},take:actor?50:6}),
     ]);
     let tournaments=allTournaments.filter(t=>actor||t.status!=='draft');
     if(actor&&!['superuser','community_admin'].includes(actor.role)){
       const assignments=await m.findBy(Assignment,{userId:actor.id});const ids=new Set(assignments.map(x=>x.tournamentId));tournaments=tournaments.filter(t=>ids.has(t.id));
     }
-    const ids=new Set(tournaments.map(t=>t.id)); const registrations=allRegs.filter(r=>ids.has(r.tournamentId));
+    const ids=new Set(tournaments.map(t=>t.id)); const scopedRegs=allRegs.filter(r=>ids.has(r.tournamentId)); const registrations=scopedRegs.filter(r=>r.active);
     const visibleMatches=matches.filter(x=>ids.has(x.tournamentId)&&x.status!=='cancelled');
     const revisions=visibleMatches.some(x=>x.protocolVersion>0)?await m.find(Revision,{where:visibleMatches.filter(x=>x.protocolVersion>0).map(x=>({matchId:x.id,version:x.protocolVersion}))}):[];
     const standings:Record<number,any[]>={};
@@ -48,11 +48,11 @@ const today=()=>new Date().toISOString().slice(0,10);
       standings[t.id]=calculateStandings(members,visibleMatches.filter(x=>x.tournamentId===t.id) as any,t.rules).map(row=>({...row,logoUrl:teams.find(team=>team.id===row.teamId)?.logoUrl??null}));
     }
     const stats=this.statistics(revisions,visibleMatches,allPlayers,allTournaments);
-    const players=allPlayers.filter(p=>!actor||['superuser','community_admin'].includes(actor.role)||registrations.some(r=>r.playerId===p.id)).map(p=>actor?{...p,name:name(p)}:{id:p.id,firstName:p.firstName,lastName:p.lastName,middleName:p.middleName,name:name(p),position:p.position,qualification:p.qualification,birthYear:p.birthDate.slice(0,4),photoUrl:p.photoUrl});
+    const players=allPlayers.filter(p=>!actor||['superuser','community_admin'].includes(actor.role)||scopedRegs.some(r=>r.playerId===p.id)).map(p=>actor?{...p,name:name(p)}:{id:p.id,firstName:p.firstName,lastName:p.lastName,middleName:p.middleName,name:name(p),position:p.position,qualification:p.qualification,birthYear:p.birthDate.slice(0,4),photoUrl:p.photoUrl});
     const placements:Record<number,{place:number;teamId:number}[]>={};
     for(const t of tournaments){const final=series.find(s=>s.tournamentId===t.id&&s.round==='final'&&s.winnerId);if(!final)continue;placements[t.id]=[{place:1,teamId:final.winnerId!},{place:2,teamId:(final.winnerId===final.team1Id?final.team2Id:final.team1Id)!}];const losers=series.filter(s=>s.tournamentId===t.id&&s.round==='semi'&&s.winnerId).map(s=>s.winnerId===s.team1Id?s.team2Id!:s.team1Id!);const ranking=t.qualificationSnapshot?.ranking||[];losers.sort((a,b)=>ranking.findIndex((x:any)=>x.teamId===a)-ranking.findIndex((x:any)=>x.teamId===b));if(losers.length)placements[t.id].push({place:3,teamId:losers[0]});}
     const response:any={community:community[0],demo:process.env.DEMO_SEED==='true',ruleProfiles:{festival:FESTIVAL_RULES,standard:STANDARD_RULES},seasons,tournaments,teams:actor?teams.filter(x=>['superuser','community_admin'].includes(actor.role)||tournaments.some(t=>t.teamIds.includes(x.id))):teams,players,registrations:registrations.map(r=>actor?r:{id:r.id,playerId:r.playerId,teamId:r.teamId,tournamentId:r.tournamentId,number:r.number,captain:r.captain}),matches:actor?visibleMatches:visibleMatches.map(publicSchedule),series:series.filter(s=>ids.has(s.tournamentId)),standings,stats,placements,news:news.map(({authorUserId,updatedByUserId,deletedAt,...item})=>item),serverTime:new Date().toISOString()};
-    if(actor){response.actor=actor;response.users=['superuser','community_admin'].includes(actor.role)?await m.find(User,{order:{id:'ASC'}}):[];response.assignments=['superuser','community_admin'].includes(actor.role)?await m.find(Assignment):[];}
+    if(actor){response.inactiveRegistrations=scopedRegs.filter(r=>!r.active);response.actor=actor;response.users=['superuser','community_admin'].includes(actor.role)?await m.find(User,{order:{id:'ASC'}}):[];response.assignments=['superuser','community_admin'].includes(actor.role)?await m.find(Assignment):[];}
     return response;
   }
   statistics(revisions:Revision[],matches:Match[],players:Player[],tournaments:Pick<Tournament,'id'|'rules'>[]){
@@ -230,7 +230,7 @@ const today=()=>new Date().toISOString().slice(0,10);
     return result;
   }
 
-  async registration(actor:Actor,input:any,manager?:EntityManager){
+  async registration(actor:Actor,input:any,manager?:EntityManager,restoreId?:number){
     const tid=number(input.tournamentId);await this.scope(actor,tid);
     const apply=async(m:EntityManager)=>{
       const t=await m.findOneOrFail(Tournament,{where:{id:tid},lock:{mode:'pessimistic_write'}});
@@ -241,8 +241,15 @@ const today=()=>new Date().toISOString().slice(0,10);
       if(!player)throw new NotFoundException('Игрок уже удалён или не найден');
       const regs=await m.findBy(Registration,{tournamentId:tid,active:true});
       const existing=regs.find(r=>r.playerId===playerId);
-      if(existing&&existing.teamId!==teamId&&actor.role==='secretary')throw new ForbiddenException('Переход оформляет администратор турнира');
-      if(existing&&existing.teamId!==teamId&&existing.transfers>=t.rules.transferLimit)throw new ConflictException('Лимит переходов исчерпан');
+      const restored=restoreId?await this.entity(Registration,restoreId,m):null;
+      if(restored&&(restored.active||restored.playerId!==playerId||restored.teamId!==teamId||restored.tournamentId!==tid))throw new ConflictException('Заявка уже изменена. Обновите список');
+      if(restored&&existing)throw new ConflictException('У игрока уже есть действующая заявка в этом турнире. Сначала проверьте её');
+      const history=await m.find(Registration,{where:{tournamentId:tid,playerId},order:{updatedAt:'DESC',id:'DESC'}});
+      const previous=existing||history[0];
+      const transfers=Math.max(0,...history.map(r=>r.transfers));
+      const transfer=!!previous&&previous.teamId!==teamId;
+      if(transfer&&actor.role==='secretary')throw new ForbiddenException('Переход оформляет администратор турнира');
+      if(transfer&&transfers>=t.rules.transferLimit)throw new ConflictException('Лимит переходов исчерпан');
       const num=number(input.number,1,99);if(regs.some(r=>r.teamId===teamId&&r.number===num&&r.playerId!==playerId))throw new ConflictException('Этот номер уже занят');
       const captain=input.captain||'';if(!['','C','A'].includes(captain))throw new BadRequestException('Неверная роль капитана');
       const own=regs.filter(r=>r.teamId===teamId&&r.playerId!==playerId);
@@ -252,11 +259,11 @@ const today=()=>new Date().toISOString().slice(0,10);
       const teamPlayers=await m.findBy(Player,{id:In(own.map(r=>r.playerId).length?own.map(r=>r.playerId):[0])});
       if(player.qualification==='school'&&teamPlayers.filter(p=>p.qualification==='school').length>=t.rules.schoolLimit)throw new ConflictException('Исчерпана квота спортшкольников');
       if(player.qualification==='former_master'&&teamPlayers.filter(p=>p.qualification==='former_master').length>=t.rules.formerMasterLimit)throw new ConflictException('Исчерпана квота бывших мастеров');
-      let r=existing;
-      if(r&&r.teamId!==teamId){r.active=false;await m.save(r);r=m.create(Registration,{transfers:r.transfers+1});}
-      if(!r)r=m.create(Registration,{transfers:0});
-      Object.assign(r,{tournamentId:tid,teamId,playerId,number:num,captain,active:true});await m.save(r);
-      await this.audit(actor,existing&&existing.teamId!==teamId?'transfer':'register','registration',r.id,tid,{teamId,playerId},m);return r;
+      let r=restored||existing;
+      if(r&&r.active&&r.teamId!==teamId){r.active=false;r.withdrawnAt=new Date();r.version++;await m.save(r);r=undefined;}
+      if(!r)r=m.create(Registration);
+      Object.assign(r,{tournamentId:tid,teamId,playerId,number:num,captain,active:true,withdrawnAt:null,transfers:transfers+(transfer?1:0),version:r.id?r.version+1:1});await m.save(r);
+      await this.audit(actor,restored?'restore':transfer?'transfer':'register','registration',r.id,tid,{teamId,playerId,number:num,captain},m);return r;
     };return manager?apply(manager):this.db.transaction(apply);
   }
   playerEligibility(p:Player,t:Tournament,date:string){
@@ -265,15 +272,37 @@ const today=()=>new Date().toISOString().slice(0,10);
     if(p.qualification==='former_master'&&age<46)throw new BadRequestException(`${name(p)}: статус мастера снимается с 46 лет`);
     if(t.rules.profile==='festival'&&t.division==='40+'&&p.qualification==='school'&&!(p.position==='G'&&age>=36))throw new BadRequestException(`${name(p)}: в 40+ спортшкольник допускается только вратарём от 36 лет`);
   }
-  async removeRegistration(actor:Actor,id:number){
-    const existing=await this.entity(Registration,id);await this.scope(actor,existing.tournamentId);
+  async updateRegistration(actor:Actor,id:number,input:any){
+    const original=await this.entity(Registration,id);await this.scope(actor,original.tournamentId);
+    const expected=number(input.expectedVersion);
+    if(input.active!==undefined&&typeof input.active!=='boolean')throw new BadRequestException('Некорректный статус заявки');
     return this.db.transaction(async m=>{
-      const t=await m.findOneOrFail(Tournament,{where:{id:existing.tournamentId},lock:{mode:'pessimistic_write'}});
-      if(!await m.findOne(Player,{where:{id:existing.playerId},lock:{mode:'pessimistic_read'}}))throw new NotFoundException('Игрок уже удалён или не найден');
-      const r=await this.entity(Registration,id,m);
-      if(t.qualificationSnapshot)throw new ConflictException('Заявки плей-офф зафиксированы');
-      r.active=false;await m.save(r);await this.audit(actor,'remove','registration',id,r.tournamentId,{},m);return {ok:true};
+      const t=await m.findOneOrFail(Tournament,{where:{id:original.tournamentId},lock:{mode:'pessimistic_write'}});
+      // Match the player-deletion lock order: player before registration.
+      if(!await m.findOne(Player,{where:{id:original.playerId},lock:{mode:'pessimistic_read'}}))throw new NotFoundException('Игрок уже удалён или не найден');
+      const r=await m.findOneOrFail(Registration,{where:{id},lock:{mode:'pessimistic_write'}});
+      if(r.version!==expected)throw new ConflictException('Заявка уже изменена другим пользователем. Обновите список');
+      if(t.status==='completed'||t.qualificationSnapshot)throw new ConflictException('Заявки завершённого турнира или плей-офф зафиксированы');
+      const active=input.active??r.active;
+      if(!active){
+        if(!r.active)throw new ConflictException('Игрок уже отзаявлен');
+        r.active=false;r.withdrawnAt=new Date();r.version++;await m.save(r);
+        await this.audit(actor,'remove','registration',id,r.tournamentId,{number:r.number,captain:r.captain},m);return r;
+      }
+      const num=input.number===undefined?r.number:number(input.number,1,99);
+      const captain=input.captain===undefined?r.captain:input.captain;
+      if(!['','C','A'].includes(captain))throw new BadRequestException('Неверная роль капитана');
+      if(!r.active)return this.registration(actor,{tournamentId:r.tournamentId,teamId:r.teamId,playerId:r.playerId,number:num,captain},m,id);
+      const own=await m.findBy(Registration,{tournamentId:r.tournamentId,teamId:r.teamId,active:true});
+      if(own.some(other=>other.id!==r.id&&other.number===num))throw new ConflictException('Этот номер уже занят');
+      if(captain&&own.filter(other=>other.id!==r.id&&other.captain===captain).length>=(captain==='C'?1:2))throw new ConflictException('Лимит капитанов или ассистентов достигнут');
+      const before={number:r.number,captain:r.captain};r.number=num;r.captain=captain;r.version++;await m.save(r);
+      await this.audit(actor,'update','registration',id,r.tournamentId,{before,after:{number:num,captain}},m);return r;
     });
+  }
+  async removeRegistration(actor:Actor,id:number,input:any={}){
+    const existing=await this.entity(Registration,id);
+    return this.updateRegistration(actor,id,{active:false,expectedVersion:input?.expectedVersion??existing.version});
   }
   async generateSchedule(actor:Actor,id:number,input:any){await this.scope(actor,id,true);return this.db.transaction(async m=>{
     await m.findOneOrFail(Community,{where:{singleton:true},lock:{mode:'pessimistic_write'}});

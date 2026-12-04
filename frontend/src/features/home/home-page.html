@@ -1,20 +1,14 @@
 <main class="home-page">
-  <section class="games-section" aria-labelledby="upcoming-title">
+  <section class="games-section" aria-labelledby="matches-title">
     <div class="strip-heading">
-      <h1 id="upcoming-title"><span class="live-dot"></span> Ближайшие игры</h1>
+      <h1 id="matches-title"><span class="live-dot"></span> Матчи лиги</h1>
       <a routerLink="/calendar">Весь календарь <span>↗</span></a>
     </div>
-    <div class="games-grid">
-      @for (match of vm.upcoming(); track match.id) {
-        <app-match-card
-          [match]="match"
-          [teams]="vm.data().teams"
-          [tournamentName]="vm.tournamentName(match.tournamentId)"
-        />
-      } @empty {
-        <div class="empty">Подтверждённых ближайших игр пока нет. Все пары команд доступны в календаре.</div>
-      }
-    </div>
+    <app-match-carousel
+      [matches]="vm.homeMatches()"
+      [teams]="vm.data().teams"
+      [tournaments]="vm.data().tournaments"
+    />
   </section>
   <a class="league-banner" routerLink="/regulations"
     ><span class="banner-small">ЛЮБИТЕЛЬСКИЙ ХОККЕЙ</span
@@ -91,26 +85,6 @@
       </section>
     </div>
   </section>
-  <section class="home-results">
-    <app-section-heading
-      title="Результаты"
-      eyebrow="ПОСЛЕ ФИНАЛЬНОЙ СИРЕНЫ"
-      href="/calendar"
-      linkLabel="Все матчи"
-    />
-    <p class="table-context">{{ vm.tournament()?.name }}</p>
-    <div class="games-grid">
-      @for (match of vm.results(); track match.id) {
-        <app-match-card
-          [match]="match"
-          [teams]="vm.data().teams"
-          [tournamentName]="vm.tournamentName(match.tournamentId)"
-        />
-      } @empty {
-        <p class="empty">В выбранной лиге пока нет опубликованных результатов.</p>
-      }
-    </div>
-  </section>
   <section class="home-leaders">
     <app-section-heading
       title="Лидеры сезона"
@@ -139,37 +113,13 @@
     </div>
   </section>
   <app-partner-showcase [partners]="partners" />
-  <section class="arenas-section">
-    <app-section-heading title="Наш лёд" eyebrow="ДОМАШНИЕ АРЕНЫ ЛИГИ" />
-    <div class="arenas-layout">
-      <div class="arena-graphic" aria-hidden="true">
-        <div class="rink-outline">
-          <div class="rink-red-line"></div>
-          <div class="rink-blue-line one"></div>
-          <div class="rink-blue-line two"></div>
-          <div class="rink-circle"></div>
-          <span class="faceoff left"></span><span class="faceoff right"></span
-          ><i class="arena-dot"></i>
-        </div>
-        <div class="arena-title">ЧЕБОКСАРЫ<span>ЗДЕСЬ НАЧИНАЕТСЯ ИГРА</span></div>
-      </div>
-      <div class="arena-details">
-        <span class="eyebrow">ТОЧКИ ПРИТЯЖЕНИЯ</span>
-        <h3>Город живёт<br /><em>хоккеем.</em></h3>
-        <div class="arena-list">
-          @for (venue of venues(); track venue; let i = $index) {
-            <div>
-              <span>0{{ i + 1 }}</span>
-              <div>
-                <b>{{ venue }}</b
-                ><small>Чебоксары · Домашний лёд</small>
-              </div>
-              <span aria-hidden="true">⌖</span>
-            </div>
-          }
-        </div>
-        <a routerLink="/calendar">Увидимся на трибунах <span>↗</span></a>
-      </div>
-    </div>
+  <section class="arenas-section" aria-labelledby="arena-title">
+    <app-section-heading title="Наш лёд" eyebrow="ДОМАШНЯЯ АРЕНА ЛИГИ" headingId="arena-title" />
+    <app-arena-showcase
+      [arena]="arena"
+      [matches]="vm.data().matches"
+      [teams]="vm.data().teams"
+      [tournaments]="vm.data().tournaments"
+    />
   </section>
 </main>

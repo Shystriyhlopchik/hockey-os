@@ -594,7 +594,10 @@
           + Удаление
         </button>
       </div>
-      <p class="protocol-goal-order">Последние добавленные удаления — сверху.</p>
+      <p class="protocol-goal-order">
+        Последние добавленные удаления — сверху. Время можно вводить цифрами: 1234 → 12:34. Секунды:
+        00–59. Конец можно оставить пустым.
+      </p>
       <div class="event-list" #penaltyList>
         @for (entry of penalties(); track entry.event.id) {
           @let p = entry.event;
@@ -659,11 +662,13 @@
               </select></label
             ><label
               >Начало удаления<input
+                appMatchTime
                 [ngModel]="penaltyStart(p)"
                 (ngModelChange)="setPenaltyStart(p, $event)"
                 placeholder="ММ:СС" /></label
             ><label
               >Конец удаления<input
+                appMatchTime
                 [ngModel]="p.end"
                 (ngModelChange)="vm.patchProtocolItem(p, { end: $event })"
                 placeholder="ММ:СС" /></label
@@ -687,6 +692,7 @@
               @if (penaltyTimingMode(p) === 'separate') {
                 <label
                   >Назначено<input
+                    appMatchTime
                     [ngModel]="p.time"
                     (ngModelChange)="vm.patchProtocolItem(p, { time: $event })"
                     placeholder="ММ:СС"
@@ -761,48 +767,55 @@
           <h2>Интервалы игры вратарей</h2>
           <p class="muted">Накопленное время от начала матча, например 00:00–45:00.</p>
         </div>
-        <button class="btn secondary" (click)="vm.addGoalie()">+ Интервал</button>
+        <button class="btn secondary" (click)="addGoalie()">+ Интервал</button>
       </div>
-      @for (g of vm.protocol().goalieShifts; track $index; let i = $index) {
-        <div class="event-row goalie-row">
-          <label
-            >Команда<select
-              [ngModel]="g.teamId"
-              (ngModelChange)="vm.patchProtocolItem(g, { teamId: $event, playerId: null })"
-            >
-              @for (id of vm.protocolTeams(); track id) {
-                <option [ngValue]="id">{{ vm.teamName(id) }}</option>
-              }
-            </select></label
-          ><label
-            >Вратарь<select
-              [ngModel]="g.playerId"
-              (ngModelChange)="vm.patchProtocolItem(g, { playerId: $event })"
-            >
-              <option [ngValue]="null">Пустые ворота</option>
-              @for (r of vm.rosterOptions(g.teamId); track r.playerId) {
-                @if (r.position === 'G') {
-                  <option [ngValue]="r.playerId">{{ r.number }} · {{ r.name }}</option>
+      <p class="protocol-goal-order">Последние добавленные интервалы — сверху.</p>
+      <div #goalieList>
+        @for (entry of goalieShifts(); track entry.index) {
+          @let g = entry.event;
+          @let i = entry.index;
+          <div class="event-row goalie-row">
+            <label
+              >Команда<select
+                [ngModel]="g.teamId"
+                (ngModelChange)="vm.patchProtocolItem(g, { teamId: $event, playerId: null })"
+              >
+                @for (id of vm.protocolTeams(); track id) {
+                  <option [ngValue]="id">{{ vm.teamName(id) }}</option>
                 }
-              }
-            </select></label
-          ><label
-            >С<input
-              [ngModel]="g.from"
-              (ngModelChange)="vm.patchProtocolItem(g, { from: $event })" /></label
-          ><label
-            >До<input
-              [ngModel]="g.to"
-              (ngModelChange)="vm.patchProtocolItem(g, { to: $event })" /></label
-          ><button
-            class="icon-btn danger"
-            (click)="vm.removeEvent(vm.protocol().goalieShifts, i)"
-            aria-label="Удалить интервал"
-          >
-            ×
-          </button>
-        </div>
-      }
+              </select></label
+            ><label
+              >Вратарь<select
+                [ngModel]="g.playerId"
+                (ngModelChange)="vm.patchProtocolItem(g, { playerId: $event })"
+              >
+                <option [ngValue]="null">Пустые ворота</option>
+                @for (r of vm.rosterOptions(g.teamId); track r.playerId) {
+                  @if (r.position === 'G') {
+                    <option [ngValue]="r.playerId">{{ r.number }} · {{ r.name }}</option>
+                  }
+                }
+              </select></label
+            ><label
+              >С<input
+                appMatchTime
+                [ngModel]="g.from"
+                (ngModelChange)="vm.patchProtocolItem(g, { from: $event })" /></label
+            ><label
+              >До<input
+                appMatchTime
+                [ngModel]="g.to"
+                (ngModelChange)="vm.patchProtocolItem(g, { to: $event })" /></label
+            ><button
+              class="icon-btn danger"
+              (click)="vm.removeEvent(vm.protocol().goalieShifts, i)"
+              aria-label="Удалить интервал"
+            >
+              ×
+            </button>
+          </div>
+        }
+      </div>
       @if (vm.protocol().resolution === 'shootout') {
         <div class="section-heading">
           <h2>Серия бросков</h2>

@@ -39,6 +39,7 @@ export class Base { @PrimaryGeneratedColumn() id:number; @CreateDateColumn({type
   @Column() tournamentId:number; @Column() teamId:number; @Column() playerId:number;
   @Column() number:number; @Column({default:''}) captain:string;
   @Column({default:true}) active:boolean; @Column({default:0}) transfers:number;
+  @Column({default:1}) version:number; @Column({type:'timestamptz',nullable:true}) withdrawnAt:Date|null;
 }
 @Entity('series') export class Series extends Base {
   @Column() tournamentId:number; @Column() round:string; @Column() position:number;

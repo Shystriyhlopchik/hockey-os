@@ -99,3 +99,25 @@
     font-size: 120px;
   }
 }
+
+.leader-club {
+  position: absolute;
+  top: 18px;
+  left: 17px;
+  z-index: 1;
+  pointer-events: none;
+}
+.player-caption {
+  z-index: 2;
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .leader-club {
+    transform: scale(0.65);
+    transform-origin: top left;
+  }
+  .leader-portrait {
+    right: 12px;
+    transform: scale(0.8);
+    transform-origin: top right;
+  }
+}

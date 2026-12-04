@@ -14,6 +14,7 @@ export function emptySnapshot(): LeagueSnapshot {
     teams: [],
     players: [],
     registrations: [],
+    inactiveRegistrations: [],
     matches: [],
     standings: {},
     stats: [],

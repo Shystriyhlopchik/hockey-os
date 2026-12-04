@@ -1,3 +1,4 @@
+import {RegistrationHistory1796212800000} from './migrations/registration-history';
 import {MediaService,mediaDirectory} from './media/media.service';
 import {ScheduleConfirmation1795636800000} from './migrations/schedule-confirmation';
 import {PlayerTeamMedia1795550400000} from './migrations/player-team-media';
@@ -28,7 +29,7 @@ import {NewsController} from './news/news.controller';
   }
 }
 @Module({imports:[ConfigModule.forRoot({isGlobal:true,envFilePath:[resolve(process.cwd(),'.env'),resolve(process.cwd(),'../.env')]}),
-  TypeOrmModule.forRootAsync({useFactory:()=>({type:'postgres' as const,url:process.env.DATABASE_URL,entities:ENTITIES,migrations:[Initial1794139200000,PlayerIdentity1794614400000,NewsEditorial1795176000000,PlayerTeamMedia1795550400000,ScheduleConfirmation1795636800000],migrationsRun:true,synchronize:false,retryAttempts:3,retryDelay:1000})}),
+  TypeOrmModule.forRootAsync({useFactory:()=>({type:'postgres' as const,url:process.env.DATABASE_URL,entities:ENTITIES,migrations:[Initial1794139200000,PlayerIdentity1794614400000,NewsEditorial1795176000000,PlayerTeamMedia1795550400000,ScheduleConfirmation1795636800000,RegistrationHistory1796212800000],migrationsRun:true,synchronize:false,retryAttempts:3,retryDelay:1000})}),
   JwtModule.registerAsync({useFactory:()=>{if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32)throw new Error('JWT_SECRET должен содержать минимум 32 символа');return {secret:process.env.JWT_SECRET,signOptions:{expiresIn:'8h'}};}})],
   controllers:[AppController,NewsController],providers:[AppService,NewsService,MediaService,{provide:APP_GUARD,useClass:SessionGuard}]}) class AppModule {}
 async function bootstrap(){

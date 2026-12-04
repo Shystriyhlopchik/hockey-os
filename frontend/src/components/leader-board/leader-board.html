@@ -3,7 +3,8 @@
   @if (first(); as leader) {
     <a class="leader-feature" [routerLink]="'/players/' + leader.playerId"
       ><span class="player-number">{{ leader[metric()] }}</span
-      ><app-player-avatar
+      ><app-team-badge class="leader-club" [team]="team(leader.teamId)" size="lg" />
+      <app-player-avatar
         class="leader-portrait"
         [name]="leader.name"
         [photoUrl]="leader.photoUrl"

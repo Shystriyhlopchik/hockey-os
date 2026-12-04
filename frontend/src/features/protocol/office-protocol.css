@@ -45,3 +45,8 @@
 .penalty-assignment input[type='checkbox'] {
   width: auto;
 }
+
+input[appMatchTime][aria-invalid='true'] {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}

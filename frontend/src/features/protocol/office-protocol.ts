@@ -27,11 +27,12 @@ import { TeamBadge } from '../../components/team-badge/team-badge';
 import { ProtocolSheet } from '../../components/protocol-sheet/protocol-sheet';
 import { LEAGUE_STATE } from '../../core/state/league-state';
 import { newestEventEntries } from './protocol-order';
+import { MatchTimeInput } from '../../components/match-time-input/match-time-input';
 
 @Component({
   selector: 'app-office-protocol',
   standalone: true,
-  imports: [TeamBadge, FormsModule, RouterLink, ProtocolSheet, GoalieTable],
+  imports: [TeamBadge, FormsModule, RouterLink, ProtocolSheet, GoalieTable, MatchTimeInput],
   templateUrl: './office-protocol.html',
   styleUrl: './office-protocol.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +72,10 @@ export class OfficeProtocol {
   private readonly injector = inject(Injector);
   private readonly goalList = viewChild<ElementRef<HTMLElement>>('goalList');
   private readonly penaltyList = viewChild<ElementRef<HTMLElement>>('penaltyList');
+  private readonly goalieList = viewChild<ElementRef<HTMLElement>>('goalieList');
+  protected readonly goalieShifts = computed(() =>
+    newestEventEntries<any>(this.vm.protocol()?.goalieShifts || []),
+  );
   protected readonly goals = computed(() =>
     newestEventEntries<any>(this.vm.protocol()?.goals || []),
   );
@@ -158,6 +163,14 @@ export class OfficeProtocol {
       () => {
         this.goalList()?.nativeElement.querySelector<HTMLSelectElement>('select')?.focus();
       },
+      { injector: this.injector },
+    );
+  }
+
+  protected addGoalie(): void {
+    this.vm.addGoalie();
+    afterNextRender(
+      () => this.goalieList()?.nativeElement.querySelector<HTMLSelectElement>('select')?.focus(),
       { injector: this.injector },
     );
   }

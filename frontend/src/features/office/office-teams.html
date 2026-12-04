@@ -1,3 +1,7 @@
+<app-registration-filter
+  [value]="vm.registrationStatus()"
+  (changed)="vm.registrationStatus.set($event)"
+/>
 <div class="toolbar">
   <input
     class="search"
@@ -25,7 +29,7 @@
         </button>
       </div>
       <div class="roster-list">
-        @for (r of vm.teamRoster(t.id); track r.id) {
+        @for (r of vm.teamRegistrationRows(t.id); track r.id) {
           <div>
             <span class="jersey">{{ r.number }}</span
             ><span
@@ -36,19 +40,32 @@
               />
               <b>{{ r.player?.name }}</b
               ><small
-                >{{ vm.positions[r.player?.position] }}
+                >{{ vm.positions[r.player?.position || ''] }}
                 {{ r.captain ? '· ' + r.captain : '' }}</small
-              ></span
-            ><button
-              class="icon-btn danger"
-              (click)="vm.removeRegistration(r)"
-              aria-label="Исключить из заявки"
-            >
-              ×
-            </button>
+              >
+              @if (r.active === false) {
+                <small
+                  >Отзаявлен:
+                  {{ r.withdrawnAt ? vm.date(r.withdrawnAt) : 'дата не указана' }}</small
+                >
+              }
+            </span>
+            <app-registration-controls
+              [active]="r.active !== false"
+              [number]="r.number"
+              [busy]="vm.busy()"
+              (edited)="vm.open('edit-registration', r)"
+              (withdrawn)="vm.removeRegistration(r)"
+            />
           </div>
         } @empty {
-          <p class="muted">Игроки ещё не заявлены.</p>
+          <p class="muted">
+            {{
+              vm.registrationStatus() === 'active'
+                ? 'Игроки ещё не заявлены.'
+                : 'Отзаявленных игроков нет.'
+            }}
+          </p>
         }
       </div>
       @if (vm.tournament()?.teamIds?.includes(t.id)) {

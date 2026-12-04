@@ -49,7 +49,8 @@ import {sortProtocolRoster,chronologicalProtocolGoals} from './domain';
   @Get('workspace/players/:id/deletion') checkPlayerDeletion(@Param('id',ParseIntPipe) id:number,@Req() r:AuthRequest){return this.app.checkPlayerDeletion(r.actor,id);}
   @Delete('workspace/players/:id') removePlayer(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest){return this.app.removePlayer(r.actor,id,b);}
   @Post('workspace/registrations') registration(@Body() b:any,@Req() r:AuthRequest){return this.app.registration(r.actor,b);}
-  @Delete('workspace/registrations/:id') remove(@Param('id',ParseIntPipe) id:number,@Req() r:AuthRequest){return this.app.removeRegistration(r.actor,id);}
+  @Patch('workspace/registrations/:id') updateRegistration(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest){return this.app.updateRegistration(r.actor,id,b);}
+  @Delete('workspace/registrations/:id') remove(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest){return this.app.removeRegistration(r.actor,id,b);}
   @Post('workspace/users') createUser(@Body() b:any,@Req() r:AuthRequest){return this.app.users(r.actor,b);}
   @Patch('workspace/users/:id') user(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest){return this.app.users(r.actor,b,id);}
   @Patch('workspace/community') community(@Body() b:any,@Req() r:AuthRequest){return this.app.community(r.actor,b);}

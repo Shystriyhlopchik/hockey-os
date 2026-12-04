@@ -1,3 +1,9 @@
+@if (!vm.canDeletePlayers() || vm.playerListScope() === 'tournament') {
+  <app-registration-filter
+    [value]="vm.registrationStatus()"
+    (changed)="vm.registrationStatus.set($event)"
+  />
+}
 <div class="toolbar">
   <input
     class="search"
@@ -87,7 +93,22 @@
           </td>
           <td>
             <div class="player-row-actions">
-              <button class="btn compact secondary" (click)="vm.open('player', p)">Изменить</button>
+              <button class="btn compact secondary" (click)="vm.open('player', p)">Карточка</button>
+              @if (vm.listRegistration(p.id); as r) {
+                <app-registration-controls
+                  [active]="r.active !== false"
+                  [number]="r.number"
+                  [busy]="vm.busy()"
+                  (edited)="vm.open('edit-registration', r)"
+                  (withdrawn)="vm.removeRegistration(r)"
+                />
+                @if (r.active === false) {
+                  <small
+                    >Отзаявлен:
+                    {{ r.withdrawnAt ? vm.date(r.withdrawnAt) : 'дата не указана' }}</small
+                  >
+                }
+              }
               @if (vm.canDeletePlayers()) {
                 <button
                   class="btn compact delete-player-button"

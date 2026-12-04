@@ -37,11 +37,6 @@
   border-radius: 50%;
   box-shadow: 0 0 8px #f0173d55;
 }
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
 .league-banner {
   min-height: 65px;
   margin: 24px 0 50px;
@@ -186,12 +181,10 @@
 .season-section {
   margin-bottom: 50px;
 }
-.home-results,
 .home-leaders,
 .arenas-section {
   margin: 60px 0;
 }
-.home-results .table-context,
 .home-leaders .table-context {
   margin-top: -10px;
   margin-bottom: 20px;
@@ -201,164 +194,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
 }
-.arenas-layout {
-  display: grid;
-  grid-template-columns: 1.45fr 1fr;
-  background: linear-gradient(130deg, #171d23, #101418);
-  border: 1px solid var(--border);
-  min-height: 350px;
-}
-.arena-graphic {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 45px;
-  overflow: hidden;
-  background:
-    repeating-linear-gradient(25deg, transparent 0 40px, #ffffff02 40px 41px),
-    radial-gradient(ellipse at 50% 80%, #28313e, #14191e 70%);
-}
-.rink-outline {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1.85;
-  border: 2px solid #616a7688;
-  border-radius: 90px;
-  transform: rotate(-14deg) scale(0.93);
-  overflow: hidden;
-  box-shadow:
-    0 15px 90px #0005,
-    0 0 50px #f11b3510;
-}
-.rink-red-line,
-.rink-blue-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: #ed193e88;
-  left: 50%;
-}
-.rink-blue-line {
-  background: #5c769a77;
-}
-.rink-blue-line.one {
-  left: 30%;
-}
-.rink-blue-line.two {
-  left: 70%;
-}
-.rink-circle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 21%;
-  aspect-ratio: 1;
-  border: 2px solid #ed193e88;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-.faceoff {
-  position: absolute;
-  width: 12%;
-  aspect-ratio: 1;
-  border: 1px solid #cf264a55;
-  top: 20%;
-  border-radius: 50%;
-  box-shadow: 0 90px 0 -1px #c22a4433;
-}
-.faceoff.left {
-  left: 9%;
-}
-.faceoff.right {
-  right: 9%;
-}
-.arena-dot {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  left: 49.2%;
-  top: 48.5%;
-  box-shadow:
-    0 0 0 8px #e91b3a15,
-    0 0 30px var(--accent);
-}
-.arena-title {
-  position: absolute;
-  bottom: 28px;
-  left: 32px;
-  font:
-    500 21px Oswald,
-    sans-serif;
-  letter-spacing: 2px;
-}
-.arena-title > span {
-  font:
-    400 8px Play,
-    sans-serif;
-  display: block;
-  letter-spacing: 1px;
-  color: #6f7b8a;
-  margin-top: 8px;
-}
-.arena-details {
-  padding: 40px 32px;
-  border-left: 1px solid var(--border);
-}
-.arena-details h3 {
-  font:
-    500 36px/1.1 Oswald,
-    sans-serif;
-  margin: 16px 0 24px;
-}
-.arena-details h3 em {
-  color: var(--accent);
-  font-style: normal;
-}
-.arena-list > div {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 13px 0;
-  border-top: 1px solid var(--border);
-}
-.arena-list > div > span:first-child {
-  font:
-    400 13px Oswald,
-    sans-serif;
-  color: var(--accent);
-}
-.arena-list > div > span:last-child {
-  margin-left: auto;
-  color: #626b79;
-}
-.arena-list b {
-  font:
-    400 17px Oswald,
-    sans-serif;
-}
-.arena-list small {
-  font-size: 9px;
-  color: #6f7a89;
-  display: block;
-  margin-top: 4px;
-}
-.arena-details > a {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: #b7bfca;
-  margin-top: 24px;
-}
-.arena-details > a span {
-  color: var(--accent);
-}
 @media (max-width: 1100px) {
-  .games-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .statistics-grid {
     gap: 24px;
   }
@@ -422,25 +258,9 @@
     grid-template-columns: 1fr;
     gap: 30px;
   }
-  .home-results,
   .home-leaders,
   .arenas-section {
     margin: 42px 0;
-  }
-  .arenas-layout {
-    grid-template-columns: 1fr;
-  }
-  .arena-graphic {
-    min-height: 275px;
-    padding: 35px;
-  }
-  .arena-details {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    padding: 28px;
-  }
-  .games-grid {
-    gap: 10px;
   }
   .strip-heading h1 {
     font-size: 10px;
@@ -450,26 +270,7 @@
   }
 }
 @media (max-width: 420px) {
-  .games-grid {
-    grid-template-columns: 1fr;
-  }
-  .home-page .games-section .games-grid {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 85%;
-    overflow-x: auto;
-    padding-bottom: 10px;
-    scroll-snap-type: x mandatory;
-  }
-  .games-section app-match-card {
-    scroll-snap-align: start;
-  }
   .season-metrics span {
     font-size: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .featured-story > img {
-    transition: none;
   }
 }

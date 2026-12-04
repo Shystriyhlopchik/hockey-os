@@ -53,7 +53,7 @@ import {
   listPublicMatches,
   sortMatches,
   upcomingActiveMatches,
-  recentTournamentResults,
+  activeMatchFeed,
 } from '../../features/calendar/match-calendar';
 function createLeagueState() {
   const router = inject(Router);
@@ -89,6 +89,7 @@ function createLeagueState() {
   const teamFilter = signal(0);
   const seasonId = signal(0);
   const playerListScope = signal('tournament');
+  const registrationStatus = signal<'active' | 'inactive'>('active');
   const modal = signal('');
   const form = signal<any>({});
   const audit = signal<any[]>([]);
@@ -242,9 +243,7 @@ function createLeagueState() {
       ? sortMatches(matches().filter((m) => m.status === 'scheduled' && m.startsAt)).slice(0, 4)
       : upcomingActiveMatches(data()?.matches || [], data()?.tournaments || []);
   });
-  const results = computed<LeagueMatch[]>(() => {
-    return recentTournamentResults(current()?.matches || [], tournament()?.id);
-  });
+  const homeMatches = computed(() => activeMatchFeed(data().matches, data().tournaments));
   const calendarTeams = computed(() => {
     const ids = new Set(publicMatches().flatMap((m) => [m.homeTeamId, m.awayTeamId]));
     return (data()?.teams || []).filter((t: any) => ids.has(t.id));
@@ -279,13 +278,14 @@ function createLeagueState() {
   });
   const players = computed(() => {
     const regs = current()?.registrations || [],
+      listed = registrationStatus() === 'active' ? regs : current().inactiveRegistrations || [],
       scope = canDeletePlayers() ? playerListScope() : 'tournament';
     return (current()?.players || []).filter(
       (p: any) =>
         (scope === 'all' ||
           (scope === 'unregistered'
             ? !regs.some((r: any) => r.playerId === p.id)
-            : regs.some(
+            : listed.some(
                 (r: any) =>
                   r.playerId === p.id &&
                   r.tournamentId === tournament()?.id &&
@@ -408,7 +408,7 @@ function createLeagueState() {
             )
             .join('; ')
         : 'Без действующей заявки';
-    const registration = regs.find((r: any) => r.tournamentId === tournament()?.id);
+    const registration = listRegistration(id);
     return registration
       ? teamName(registration.teamId) + ' · №' + registration.number
       : 'Без заявки в выбранном турнире';
@@ -425,6 +425,7 @@ function createLeagueState() {
   function selectTournament(id: number) {
     playerListScope.set('tournament');
     tournamentId.set(Number(id));
+    registrationStatus.set('active');
     localStorage.setItem('hockey_tournament', String(id));
     teamFilter.set(0);
   }
@@ -487,6 +488,29 @@ function createLeagueState() {
     return (current()?.registrations || []).find(
       (r: any) => r.playerId === id && r.tournamentId === tournament()?.id,
     );
+  }
+  function listRegistration(id: number) {
+    const list =
+      registrationStatus() === 'active'
+        ? current().registrations
+        : current().inactiveRegistrations || [];
+    return [...list]
+      .filter(
+        (r) =>
+          r.playerId === id &&
+          r.tournamentId === tournament()?.id &&
+          (!teamFilter() || r.teamId === teamFilter()),
+      )
+      .sort((a, b) => b.id - a.id)[0];
+  }
+  function teamRegistrationRows(id: number) {
+    const list =
+      registrationStatus() === 'active'
+        ? current().registrations
+        : current().inactiveRegistrations || [];
+    return list
+      .filter((r) => r.teamId === id && r.tournamentId === tournament()?.id)
+      .map((r) => ({ ...r, player: current().players.find((p) => p.id === r.playerId) }));
   }
   function teamRoster(id: number) {
     return (current()?.registrations || [])
@@ -605,7 +629,7 @@ function createLeagueState() {
     }
     imageDraft.reset();
     const t = tournament();
-    if (['registration', 'schedule', 'playoff'].includes(kind) && !t) {
+    if (['registration', 'edit-registration', 'schedule', 'playoff'].includes(kind) && !t) {
       error.set('Сначала создайте или выберите турнир.');
       return;
     }
@@ -644,6 +668,13 @@ function createLeagueState() {
               registerAfter: true,
             },
       );
+    else if (kind === 'edit-registration' && item)
+      form.set({
+        ...item,
+        playerName: playerName(item.playerId),
+        teamName: teamName(item.teamId),
+        tournamentName: tournamentName(item.tournamentId),
+      });
     else if (kind === 'registration' && t)
       form.set({
         tournamentId: t.id,
@@ -772,6 +803,13 @@ function createLeagueState() {
           await request(`workspace/tournaments/${f.id}/playoff`, 'POST', {
             size: f.size,
           });
+        else if (k === 'edit-registration')
+          await request('workspace/registrations/' + f.id, 'PATCH', {
+            number: f.number,
+            captain: f.captain,
+            active: true,
+            expectedVersion: f.version,
+          });
         else if (k === 'registration') await request('workspace/registrations', 'POST', f);
         else if (k === 'settings') await request('workspace/community', 'PATCH', f);
         else if (k === 'season') await request('workspace/seasons', 'POST', f);
@@ -815,9 +853,14 @@ function createLeagueState() {
     }, 'Турнир запущен');
   }
   async function removeRegistration(r: any) {
-    if (!confirm('Исключить игрока из сезонной заявки? Старые протоколы сохранятся.')) return;
+    if (
+      !confirm(
+        'Отзаявить игрока в этом турнире? Карточка, статистика и старые протоколы сохранятся. Восстановить заявку можно в разделе «Отзаявленные».',
+      )
+    )
+      return;
     await run(async () => {
-      await request(`workspace/registrations/${r.id}`, 'DELETE');
+      await request(`workspace/registrations/${r.id}`, 'DELETE', { expectedVersion: r.version });
       await refresh();
     });
   }
@@ -1197,6 +1240,9 @@ function createLeagueState() {
     teamFilter,
     seasonId,
     playerListScope,
+    registrationStatus,
+    listRegistration,
+    teamRegistrationRows,
     modal,
     form,
     audit,
@@ -1238,7 +1284,7 @@ function createLeagueState() {
     matchFeed,
     filteredMatches,
     upcoming,
-    results,
+    homeMatches,
     calendarTeams,
     tournamentTeams,
     filteredTeams,
