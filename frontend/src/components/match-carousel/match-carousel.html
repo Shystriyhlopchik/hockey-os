@@ -1,0 +1,48 @@
+<div class="carousel-toolbar" [hidden]="!matches().length">
+  <span class="scroll-hint">Результаты и ближайшие игры</span>
+  <div class="carousel-controls" aria-label="Прокрутка матчей">
+    <button
+      type="button"
+      aria-label="Предыдущие матчи"
+      [disabled]="!canPrevious()"
+      (click)="move(-1)"
+    >
+      <span aria-hidden="true">←</span>
+    </button>
+    <button type="button" aria-label="Следующие матчи" [disabled]="!canNext()" (click)="move(1)">
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>
+</div>
+<div
+  #track
+  class="match-track"
+  [class.dragging]="dragging()"
+  [class.empty-track]="!matches().length"
+  role="region"
+  aria-roledescription="карусель"
+  aria-label="Матчи лиги"
+  [attr.tabindex]="matches().length ? 0 : null"
+  (scroll)="updateBounds()"
+  (keydown)="handleKeydown($event)"
+  (pointerdown)="startDrag($event)"
+  (pointermove)="drag($event)"
+  (pointerup)="endDrag($event)"
+  (pointercancel)="endDrag($event)"
+  (lostpointercapture)="endDrag($event)"
+  (pointerleave)="leaveTrack($event)"
+  (dragstart)="$event.preventDefault()"
+>
+  @for (match of matches(); track match.id) {
+    <app-match-card
+      [match]="match"
+      [teams]="teams()"
+      [tournamentName]="names().get(match.tournamentId) || ''"
+    />
+  } @empty {
+    <p class="empty">
+      Опубликованных результатов и подтверждённых ближайших игр пока нет. Все пары команд доступны в
+      календаре.
+    </p>
+  }
+</div>

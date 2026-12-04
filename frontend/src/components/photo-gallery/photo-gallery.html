@@ -1,0 +1,85 @@
+<div class="gallery" role="region" aria-roledescription="карусель" [attr.aria-label]="label()">
+  <div
+    class="photo-stage"
+    [attr.tabindex]="available().length > 1 ? 0 : null"
+    (keydown)="handleKeydown($event)"
+    (pointerdown)="startSwipe($event)"
+    (pointerup)="finishSwipe($event)"
+    (pointercancel)="finishSwipe($event)"
+    (lostpointercapture)="finishSwipe($event)"
+    (dragstart)="$event.preventDefault()"
+  >
+    @if (selected(); as photo) {
+      <img
+        class="main-photo"
+        [src]="photo.src"
+        [alt]="photo.alt"
+        loading="lazy"
+        decoding="async"
+        width="1260"
+        height="840"
+        (error)="imageFailed(photo.src)"
+      />
+      <div class="photo-shade" aria-hidden="true"></div>
+      <div class="photo-caption" aria-live="polite" aria-atomic="true">
+        <span>АТМОСФЕРА ХОККЕЯ</span>
+        <h3>{{ photo.caption }}</h3>
+        <small>{{ index() + 1 }} / {{ available().length }}</small>
+      </div>
+    } @else {
+      <div class="photo-fallback">
+        <span>ЧХЛ</span><b>Здесь начинается игра.</b><small>Чебоксары · Домашний лёд</small>
+      </div>
+    }
+    @if (notice()) {
+      <span class="photo-notice">{{ notice() }}</span>
+    }
+  </div>
+  @if (available().length > 1) {
+    <div class="gallery-nav">
+      <div class="thumbnails" aria-label="Выбор фотографии">
+        @for (photo of available(); track photo.src; let i = $index) {
+          <button
+            type="button"
+            class="thumbnail"
+            [class.selected]="index() === i"
+            [attr.aria-pressed]="index() === i"
+            [attr.aria-label]="'Фото ' + (i + 1) + ': ' + photo.caption"
+            (click)="select(i)"
+          >
+            <img
+              [src]="photo.src"
+              alt=""
+              width="100"
+              height="66"
+              loading="lazy"
+              (error)="imageFailed(photo.src)"
+            />
+          </button>
+        }
+      </div>
+      <div class="gallery-arrows">
+        <button type="button" aria-label="Предыдущее фото" (click)="move(-1)">
+          <span aria-hidden="true">←</span>
+        </button>
+        <button type="button" aria-label="Следующее фото" (click)="move(1)">
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  }
+  @if (selected(); as photo) {
+    @if (photo.credit) {
+      <p class="photo-credit">
+        Фото:
+        @if (photo.creditUrl) {
+          <a [href]="photo.creditUrl" target="_blank" rel="noopener noreferrer"
+            >{{ photo.credit }} ↗</a
+          >
+        } @else {
+          {{ photo.credit }}
+        }
+      </p>
+    }
+  }
+</div>

@@ -1,0 +1,87 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.carousel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -3px 0 8px;
+}
+.carousel-toolbar[hidden] {
+  display: none;
+}
+.scroll-hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+.carousel-controls {
+  display: flex;
+  gap: 6px;
+}
+.carousel-controls button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 21px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.carousel-controls button:hover:not(:disabled) {
+  background: #301a22;
+  border-color: var(--accent);
+}
+.carousel-controls button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.match-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(270px, 80vw, 320px);
+  gap: 16px;
+  padding: 4px 0 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #66303e var(--surface);
+  cursor: grab;
+}
+.match-track app-match-card {
+  scroll-snap-align: start;
+}
+.match-track.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+.match-track,
+.match-track app-match-card {
+  user-select: none;
+}
+.match-track.empty-track {
+  display: block;
+  cursor: auto;
+}
+.empty {
+  margin: 0;
+}
+.match-track:focus-visible,
+.carousel-controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel-controls button {
+    transition: none;
+  }
+}

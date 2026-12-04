@@ -1,0 +1,81 @@
+<div class="arena-layout">
+  <app-photo-gallery
+    [photos]="arena().photos"
+    label="Фотографии арены"
+    [notice]="arena().photoNotice || ''"
+  />
+  <div class="arena-details">
+    <span class="eyebrow">УВИДИМСЯ НА ТРИБУНАХ</span>
+    <h3>{{ arena().name }}</h3>
+    <p class="arena-subtitle">{{ arena().subtitle }}</p>
+    <div class="arena-address">
+      <span aria-hidden="true">⌖</span>
+      <address>{{ arena().address }}</address>
+    </div>
+    <a
+      class="btn primary route-link"
+      [href]="routeUrl()"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Построить маршрут до арены в Яндекс Картах — откроется в новой вкладке"
+      >Построить маршрут <span aria-hidden="true">↗</span></a
+    >
+    <div class="visitor-info">
+      <div>
+        <span class="info-mark" aria-hidden="true">↳</span>
+        <div>
+          <h4>Вход для зрителей</h4>
+          <p>{{ arena().entrance }}</p>
+        </div>
+      </div>
+      <div>
+        <span class="info-mark parking-mark" aria-hidden="true">P</span>
+        <div>
+          <h4>Парковка</h4>
+          <p>{{ arena().parking }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="next-game">
+      <div class="next-heading">
+        <h4>Ближайшая игра на арене</h4>
+        <span class="confirmed-dot" [class.pending]="!next()" aria-hidden="true"></span>
+      </div>
+      @if (next(); as match) {
+        <p class="game-date">
+          {{ date(match.startsAt) }} <b>{{ time(match.startsAt) }} МСК</b>
+        </p>
+        <p class="game-league">
+          {{ tournamentName() }} · Тур {{ match.round }} · Расписание подтверждено
+        </p>
+        <a class="game-link" [routerLink]="'/matches/' + match.id">
+          <span class="game-team"
+            ><app-team-badge [team]="home()" size="sm" /><b>{{
+              home()?.name || 'Хозяева'
+            }}</b></span
+          >
+          <span class="versus" aria-hidden="true">VS</span>
+          <span class="game-team"
+            ><app-team-badge [team]="away()" size="sm" /><b>{{ away()?.name || 'Гости' }}</b></span
+          >
+          <span class="open-game">О матче <span aria-hidden="true">↗</span></span>
+        </a>
+      } @else {
+        <p class="schedule-pending">
+          Дата ближайшей игры уточняется. Подтверждённая встреча появится здесь после согласования
+          расписания.
+        </p>
+      }
+      <a class="calendar-link" routerLink="/calendar"
+        >Весь календарь <span aria-hidden="true">→</span></a
+      >
+    </div>
+    <a
+      class="arena-source"
+      [href]="arena().addressSourceUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Об арене на сайте ФХР ↗</a
+    >
+  </div>
+</div>

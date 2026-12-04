@@ -1,0 +1,226 @@
+:host {
+  display: block;
+  min-width: 0;
+  height: 100%;
+}
+.gallery {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #11161b;
+}
+.photo-stage {
+  position: relative;
+  min-height: 350px;
+  flex: 1;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.main-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #05070b30, transparent 35%, #05070bd9);
+  pointer-events: none;
+}
+.photo-notice {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  padding: 7px 10px;
+  color: #fff;
+  background: #0b1010b8;
+  border: 1px solid #ffffff30;
+  font:
+    10px Play,
+    sans-serif;
+  letter-spacing: 0.6px;
+}
+.photo-caption {
+  position: absolute;
+  bottom: 26px;
+  left: 28px;
+  right: 28px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 20px;
+  pointer-events: none;
+}
+.photo-caption > span {
+  grid-column: 1/-1;
+  font:
+    9px Play,
+    sans-serif;
+  letter-spacing: 2px;
+  color: #dddfe3;
+}
+.photo-caption h3 {
+  margin: 0;
+  font:
+    500 32px/1.2 Oswald,
+    sans-serif;
+  letter-spacing: 0.2px;
+  color: #fff;
+}
+.photo-caption small {
+  color: #fff;
+  font:
+    13px Play,
+    sans-serif;
+  white-space: nowrap;
+}
+.gallery-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px 10px;
+}
+.thumbnails {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  min-width: 0;
+  padding: 3px;
+}
+.thumbnail {
+  flex: 0 0 68px;
+  height: 48px;
+  border: 2px solid transparent;
+  padding: 0;
+  opacity: 0.5;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s;
+}
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.thumbnail.selected {
+  opacity: 1;
+  border-color: var(--accent);
+}
+.thumbnail:hover {
+  opacity: 1;
+}
+.gallery-arrows {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.gallery-arrows button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #414750;
+  background: var(--surface);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+.gallery-arrows button:hover {
+  border-color: var(--accent);
+  background: #301a22;
+}
+.photo-credit {
+  margin: 0;
+  padding: 0 25px 14px;
+  font-size: 9px;
+  color: #8f9aa8;
+  line-height: 1.5;
+}
+.photo-credit a:hover {
+  color: #fff;
+}
+.photo-fallback {
+  min-height: 350px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    repeating-linear-gradient(125deg, transparent 0 80px, #ffffff04 80px 82px),
+    radial-gradient(ellipse at 75% 30%, #74203755, transparent 65%);
+  padding: 30px;
+  text-align: center;
+}
+.photo-fallback > span {
+  color: var(--accent);
+  font:
+    600 90px Oswald,
+    sans-serif;
+}
+.photo-fallback b {
+  font:
+    500 25px Oswald,
+    sans-serif;
+}
+.photo-fallback small {
+  color: var(--muted);
+}
+.photo-stage:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .photo-stage {
+    min-height: 320px;
+    aspect-ratio: 1.7;
+    flex: none;
+  }
+}
+@media (max-width: 700px) {
+  .photo-stage {
+    min-height: 290px;
+    aspect-ratio: 1.4;
+  }
+  .photo-caption {
+    left: 20px;
+    right: 20px;
+    bottom: 22px;
+  }
+  .photo-caption h3 {
+    font-size: 27px;
+  }
+  .photo-notice {
+    top: 16px;
+    left: 18px;
+  }
+  .gallery-nav {
+    padding: 12px 14px 8px;
+    gap: 8px;
+  }
+  .thumbnail {
+    flex-basis: 54px;
+    height: 40px;
+  }
+  .gallery-arrows button {
+    width: 34px;
+    height: 36px;
+  }
+  .photo-credit {
+    padding: 0 17px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumbnail {
+    transition: none;
+  }
+}
