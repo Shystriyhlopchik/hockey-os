@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 export class PlayerAvatar {
   readonly name = input.required<string>();
   readonly photoUrl = input<string | null | undefined>(null);
-  readonly size = input<'sm' | 'md' | 'lg' | 'feature'>('md');
+  readonly size = input<'sm' | 'md' | 'lg' | 'feature' | 'profile'>('md');
   protected readonly failedUrl = signal<string | null | undefined>(undefined);
   protected readonly initials = computed(() =>
     this.name()

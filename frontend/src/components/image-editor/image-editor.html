@@ -1,21 +1,41 @@
 <section
   class="image-editor"
-  [attr.aria-label]="kind() === 'player' ? 'Фотография игрока' : 'Логотип команды'"
+  [attr.aria-label]="
+    kind() === 'player'
+      ? 'Фотография игрока'
+      : kind() === 'team-photo'
+        ? 'Фотография команды'
+        : 'Логотип команды'
+  "
 >
-  <div class="preview" [class.logo]="kind() === 'team'">
+  <div
+    class="preview"
+    [class.logo]="kind() === 'team'"
+    [class.team-photo]="kind() === 'team-photo'"
+  >
     @if (imageUrl()) {
       <img
         [src]="imageUrl()"
         [alt]="
-          kind() === 'player' ? 'Предпросмотр фотографии игрока' : 'Предпросмотр логотипа команды'
+          kind() === 'player'
+            ? 'Предпросмотр фотографии игрока'
+            : kind() === 'team-photo'
+              ? 'Предпросмотр фотографии команды'
+              : 'Предпросмотр логотипа команды'
         "
       />
     } @else {
-      <span>{{ kind() === 'player' ? 'ФОТО' : 'ЛОГО' }}</span>
+      <span>{{ kind() !== 'team' ? 'ФОТО' : 'ЛОГО' }}</span>
     }
   </div>
   <div class="image-actions">
-    <strong>{{ kind() === 'player' ? 'Фотография игрока' : 'Логотип команды' }}</strong>
+    <strong>{{
+      kind() === 'player'
+        ? 'Фотография игрока'
+        : kind() === 'team-photo'
+          ? 'Фотография команды'
+          : 'Логотип команды'
+    }}</strong>
     <label class="btn secondary upload-button" [class.disabled]="disabled()">
       {{ imageUrl() ? 'Заменить изображение' : 'Загрузить изображение' }}
       <input
@@ -24,7 +44,11 @@
         [disabled]="disabled()"
         (change)="choose($event)"
         [attr.aria-label]="
-          kind() === 'player' ? 'Загрузить фотографию игрока' : 'Загрузить логотип команды'
+          kind() === 'player'
+            ? 'Загрузить фотографию игрока'
+            : kind() === 'team-photo'
+              ? 'Загрузить фотографию команды'
+              : 'Загрузить логотип команды'
         "
       />
     </label>
@@ -35,7 +59,7 @@
         [disabled]="disabled()"
         (click)="removed.emit()"
       >
-        {{ kind() === 'player' ? 'Удалить фотографию' : 'Удалить логотип' }}
+        {{ kind() !== 'team' ? 'Удалить фотографию' : 'Удалить логотип' }}
       </button>
     }
     <p>

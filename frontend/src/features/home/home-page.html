@@ -77,7 +77,11 @@
           Турнирная таблица
           <span>{{ vm.tournament()?.division }} · Регулярный этап</span>
         </h3>
-        <app-standings-table [rows]="vm.standings()" [compact]="true" /><a
+        <app-standings-table
+          [tournamentId]="vm.tournament()?.id"
+          [rows]="vm.standings()"
+          [compact]="true"
+        /><a
           class="btn primary slanted table-link"
           [routerLink]="'/tournaments/' + vm.tournament()?.id"
           >Вся таблица <span>→</span></a

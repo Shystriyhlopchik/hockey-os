@@ -1,18 +1,16 @@
 <div class="public-filter">
-  @if (vm.route() !== 'calendar') {
-    <label class="tournament-label"
-      >Турнир<select
-        [ngModel]="vm.tournament()?.id"
-        (ngModelChange)="vm.selectTournament($event)"
-        aria-label="Турнир"
-        [disabled]="!vm.tournaments().length"
-      >
-        @for (t of vm.tournaments(); track t.id) {
-          <option [ngValue]="t.id">{{ t.name }}</option>
-        }
-      </select></label
+  <label class="tournament-label"
+    >Турнир<select
+      [ngModel]="vm.tournament()?.id"
+      (ngModelChange)="vm.selectTournament($event)"
+      aria-label="Турнир"
+      [disabled]="!vm.tournaments().length"
     >
-  }
+      @for (t of vm.tournaments(); track t.id) {
+        <option [ngValue]="t.id">{{ t.name }}</option>
+      }
+    </select></label
+  >
   <label class="season-label"
     >Сезон<select
       class="season-select"
@@ -27,97 +25,216 @@
     </select></label
   >
 </div>
-
-@if (vm.player(); as selectedPlayer) {
-  <section class="content-section">
-    <a class="back-link" routerLink="/players">← Статистика игроков</a>
-    <div class="profile-hero">
-      <app-player-avatar
-        [name]="selectedPlayer.name"
-        [photoUrl]="selectedPlayer.photoUrl"
-        size="lg"
-      />
+@if (vm.player(); as player) {
+  <section class="content-section player-profile">
+    <a class="back-link" routerLink="/players" [queryParams]="{ tournament: vm.tournament()?.id }"
+      >← Статистика игроков</a
+    >
+    <header class="player-hero">
+      <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" size="profile" />
       <div>
-        <span class="eyebrow">{{ vm.positions[selectedPlayer.position] }}</span>
-        <h1>{{ selectedPlayer.name }}</h1>
+        <span class="eyebrow">{{ vm.positions[player.position] }} · ЧЕБОКСАРСКАЯ ХЛ</span>
+        <h1>{{ player.name }}</h1>
         <p>
-          {{ vm.qualifications[selectedPlayer.qualification] }} · {{ selectedPlayer.birthYear }} г.
-          р.
+          {{ vm.qualifications[player.qualification] }}
+          @if (player.birthYear) {
+            · {{ player.birthYear }} г. р.
+          }
         </p>
+        <div class="affiliations">
+          @for (r of currentRegistrations(); track r.id) {
+            <div>
+              <span class="jersey">№ {{ r.number }}</span
+              ><app-team-link
+                [team]="team(r.teamId)"
+                [teamId]="r.teamId"
+                [badge]="true"
+                [tournamentId]="r.tournamentId"
+              />
+              @if (r.captain) {
+                <small>{{ r.captain === 'C' ? 'Капитан' : 'Ассистент' }}</small>
+              }
+            </div>
+          } @empty {
+            <p class="muted">
+              Действующей заявки в выбранном турнире нет. История выступлений сохранена ниже.
+            </p>
+          }
+        </div>
+        <p class="context-label">{{ vm.tournament()?.name }} · {{ vm.seasonName() }}</p>
       </div>
-    </div>
-    <h2>Статистика по турнирам</h2>
-    <p class="muted">
-      Одна карточка игрока для всех лиг. Показатели учитываются отдельно в каждой лиге и команде.
-    </p>
-    @if (selectedPlayer.position === 'G') {
-      <app-goalie-table
-        [rows]="playerGoalies()"
-        [teams]="vm.data().teams"
-        [tournaments]="vm.data().tournaments"
-      />
-    } @else {
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Турнир / команда</th>
-              <th>И</th>
-              <th>Ш</th>
-              <th>П</th>
-              <th>О</th>
-              <th>Штр</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (s of vm.data().stats; track $index) {
-              @if (s.playerId === selectedPlayer.id) {
+    </header>
+    <section class="profile-section">
+      <div class="section-heading">
+        <h2>Показатели турнира</h2>
+        <span class="muted">{{ vm.tournament()?.name }} · {{ vm.seasonName() }}</span>
+      </div>
+      <app-profile-metrics [items]="metrics()" />
+      <p class="table-note">
+        По опубликованным протоколам выбранного турнира. Технические результаты не входят в личную
+        статистику. «—» — недостаточно данных.
+      </p>
+    </section>
+    <section class="profile-section">
+      <div class="section-heading">
+        <h2>История выступлений</h2>
+        <span class="muted">Все лиги и сезоны</span>
+      </div>
+      <p class="muted">Одна карточка хоккеиста. Каждая команда и лига учитываются отдельно.</p>
+      @if (player.position === 'G') {
+        <app-goalie-table
+          [rows]="allStats()"
+          [teams]="vm.data().teams"
+          [tournaments]="vm.data().tournaments"
+        />
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">
+              Статистика игрока по командам и турнирам
+            </caption>
+            <thead>
+              <tr>
+                <th>Турнир / команда</th>
+                <th>Сезон</th>
+                <th>И</th>
+                <th>Ш</th>
+                <th>П</th>
+                <th>О</th>
+                <th>Штр</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of allStats(); track s.tournamentId + ':' + s.teamId) {
                 <tr>
                   <td>
-                    {{ vm.teamName(s.teamId)
-                    }}<small>{{ vm.tournamentName(s.tournamentId) }}</small>
+                    <app-team-link
+                      [team]="team(s.teamId)"
+                      [teamId]="s.teamId"
+                      [badge]="true"
+                      [tournamentId]="s.tournamentId"
+                    /><small>{{ vm.tournamentName(s.tournamentId) }}</small>
                   </td>
+                  <td>{{ vm.seasonNameFor(s.tournamentId) }}</td>
                   <td>{{ s.games }}</td>
                   <td>{{ s.goals }}</td>
                   <td>{{ s.assists }}</td>
                   <td class="points">{{ s.points }}</td>
                   <td>{{ s.penaltyMinutes }}</td>
                 </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty">Опубликованной статистики пока нет.</td>
+                </tr>
               }
-            }
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">
+          И — игры · Ш — шайбы · П — передачи · О — шайбы + передачи · Штр — штрафные минуты.
+        </p>
+      }
+    </section>
+    <section class="profile-section" aria-label="Матчи игрока">
+      <div class="section-heading">
+        <h2>Матчи игрока</h2>
+        <span class="muted">{{ vm.tournament()?.name }}</span>
       </div>
-    }
+      @if (appearanceState().loading) {
+        <p role="status">Загружаем матчи…</p>
+      } @else if (appearanceState().error) {
+        <div class="alert error" role="alert">
+          {{ appearanceState().error }}
+          <button type="button" class="text-button" (click)="retry()">Повторить</button>
+        </div>
+      } @else {
+        <div class="appearance-grid">
+          @for (entry of appearances(); track entry.match.id) {
+            <article>
+              <app-match-card
+                [match]="entry.match"
+                [teams]="vm.data().teams"
+                [tournamentName]="vm.tournamentName(entry.match.tournamentId)"
+              />
+              <div class="contribution">
+                @if (entry.stat.position === 'G') {
+                  <span
+                    >Пропущено:
+                    <b>{{ entry.stat.goalieTracked ? entry.stat.goalsAgainst : '—' }}</b></span
+                  >
+                } @else {
+                  <span
+                    >Шайбы <b>{{ entry.stat.goals }}</b></span
+                  ><span
+                    >Передачи <b>{{ entry.stat.assists }}</b></span
+                  ><span
+                    >Очки <b>{{ entry.stat.points }}</b></span
+                  >
+                }
+                <span
+                  >Штр <b>{{ entry.stat.penaltyMinutes }}</b></span
+                >
+              </div>
+            </article>
+          } @empty {
+            <p class="empty">
+              В выбранном турнире пока нет опубликованных матчей с фактическим участием этого
+              игрока.
+            </p>
+          }
+        </div>
+      }
+    </section>
+  </section>
+} @else if (vm.entityId()) {
+  <section class="content-section">
+    <h1>Игрок не найден</h1>
+    <a routerLink="/players">К статистике →</a>
   </section>
 } @else {
   <section class="content-section">
     <div class="section-heading">
       <div>
-        <span class="eyebrow">{{
-          view() === 'goalies' ? 'КАЖДАЯ СЕКУНДА ИМЕЕТ ЗНАЧЕНИЕ' : 'КАЖДАЯ ПЕРЕДАЧА ИМЕЕТ ЗНАЧЕНИЕ'
-        }}</span>
-        <h1>Люди и цифры<span class="accent-dot">.</span></h1>
+        <span class="eyebrow">ЛЮДИ, КОТОРЫЕ ДЕЛАЮТ ИГРУ</span>
+        <h1>Хоккеисты лиги<span class="accent-dot">.</span></h1>
       </div>
       <span class="muted">По опубликованным протоколам</span>
     </div>
-    <div class="tabs" role="group" aria-label="Раздел статистики">
-      <button
-        type="button"
-        [class.active]="view() === 'skaters'"
-        [attr.aria-pressed]="view() === 'skaters'"
-        (click)="view.set('skaters'); vm.positionFilter.set('all')"
-      >
-        Полевые игроки
-      </button>
-      <button
-        type="button"
-        [class.active]="view() === 'goalies'"
-        [attr.aria-pressed]="view() === 'goalies'"
-        (click)="view.set('goalies')"
-      >
-        Вратари
-      </button>
+    <div class="catalog-options">
+      <div class="tabs" role="group" aria-label="Раздел статистики">
+        <button
+          type="button"
+          [class.active]="view() === 'skaters'"
+          [attr.aria-pressed]="view() === 'skaters'"
+          (click)="view.set('skaters'); vm.positionFilter.set('all')"
+        >
+          Полевые игроки</button
+        ><button
+          type="button"
+          [class.active]="view() === 'goalies'"
+          [attr.aria-pressed]="view() === 'goalies'"
+          (click)="view.set('goalies')"
+        >
+          Вратари
+        </button>
+      </div>
+      <div class="tabs" role="group" aria-label="Вид списка игроков">
+        <button
+          type="button"
+          [class.active]="layout() === 'cards'"
+          [attr.aria-pressed]="layout() === 'cards'"
+          (click)="layout.set('cards')"
+        >
+          Карточки</button
+        ><button
+          type="button"
+          [class.active]="layout() === 'table'"
+          [attr.aria-pressed]="layout() === 'table'"
+          (click)="layout.set('table')"
+        >
+          Таблица
+        </button>
+      </div>
     </div>
     <div class="toolbar">
       <input
@@ -144,19 +261,32 @@
         aria-label="Команда"
       >
         <option [ngValue]="0">Все команды</option>
-        @for (team of vm.tournamentTeams(); track team.id) {
-          <option [ngValue]="team.id">{{ team.name }}</option>
+        @for (t of vm.tournamentTeams(); track t.id) {
+          <option [ngValue]="t.id">{{ t.name }}</option>
         }
       </select>
     </div>
-    @if (view() === 'goalies') {
+    @if (layout() === 'cards') {
+      <div class="player-card-grid">
+        @for (s of catalog(); track s.tournamentId + ':' + s.teamId + ':' + s.playerId) {
+          <app-player-card
+            [player]="cardPlayer(s)"
+            [number]="number(s)"
+            [team]="team(s.teamId)"
+            [tournamentId]="s.tournamentId"
+            [stats]="s"
+          />
+        } @empty {
+          <p class="empty">Игроки с опубликованной статистикой по этим фильтрам не найдены.</p>
+        }
+      </div>
+    } @else if (view() === 'goalies') {
       <app-goalie-table [rows]="goalies()" [teams]="vm.data().teams" />
     } @else {
       <div class="table-wrap">
         <table class="player-table">
           <thead>
             <tr>
-              <th>#</th>
               <th>Игрок</th>
               <th>Команда</th>
               <th>И</th>
@@ -167,36 +297,39 @@
             </tr>
           </thead>
           <tbody>
-            @for (p of skaters(); track $index; let i = $index) {
+            @for (s of skaters(); track s.tournamentId + ':' + s.teamId + ':' + s.playerId) {
               <tr>
-                <td>{{ i + 1 }}</td>
                 <td>
-                  <a [routerLink]="'/players/' + p.playerId"
-                    ><app-player-avatar [name]="p.name" [photoUrl]="p.photoUrl" size="sm" /><span
-                      ><b>{{ p.name }}</b
-                      ><small>{{ vm.positions[p.position] }}</small></span
+                  <a
+                    [routerLink]="'/players/' + s.playerId"
+                    [queryParams]="{ tournament: s.tournamentId }"
+                    ><app-player-avatar [name]="s.name" [photoUrl]="s.photoUrl" size="sm" /><span
+                      ><b>{{ s.name }}</b
+                      ><small>{{ vm.positions[s.position] }}</small></span
                     ></a
                   >
                 </td>
-                <td>{{ vm.teamName(p.teamId) }}</td>
-                <td>{{ p.games }}</td>
-                <td>{{ p.goals }}</td>
-                <td>{{ p.assists }}</td>
-                <td class="points">{{ p.points }}</td>
-                <td>{{ p.penaltyMinutes }}</td>
+                <td>
+                  <app-team-link
+                    [team]="team(s.teamId)"
+                    [teamId]="s.teamId"
+                    [tournamentId]="s.tournamentId"
+                  />
+                </td>
+                <td>{{ s.games }}</td>
+                <td>{{ s.goals }}</td>
+                <td>{{ s.assists }}</td>
+                <td class="points">{{ s.points }}</td>
+                <td>{{ s.penaltyMinutes }}</td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="empty">По этим фильтрам статистики пока нет.</td>
+                <td colspan="7" class="empty">По этим фильтрам статистики пока нет.</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <p class="table-note">
-        И — фактическое участие · Ш — шайбы · П — голевые передачи · О — шайбы + передачи · Штр —
-        штрафные минуты
-      </p>
     }
   </section>
 }

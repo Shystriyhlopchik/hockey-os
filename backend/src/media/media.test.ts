@@ -47,3 +47,10 @@ test('Неизменённое изображение сохраняется, у
     await assert.rejects(media.prepare('players',null,{imageAction:'remove',expectedImageUrl:null},file),/не должно содержать файл/);
   }finally{if(previousRoot===undefined)delete process.env.UPLOAD_DIR;else process.env.UPLOAD_DIR=previousRoot;await rm(root,{recursive:true,force:true});}
 });
+
+test('Общая фотография команды сохраняет пропорции до 1600×1000 и не смешивается с логотипами',async()=>{
+ const image=await sharp(await normalizeImage({buffer:await raster(2400,1200),mimetype:'image/png'},'team-photos')).metadata();
+ assert.equal(image.width,1600);assert.equal(image.height,800);
+ const url='/uploads/team-photos/11111111-1111-4111-8111-111111111111.webp';
+ assert.ok(ownedImagePath(url,'team-photos'));assert.equal(ownedImagePath(url,'teams'),null);assert.equal(ownedImagePath('/uploads/team-photos/../teams/other.webp','team-photos'),null);
+});

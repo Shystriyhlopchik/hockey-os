@@ -15,14 +15,20 @@
           <td>
             <app-player-avatar [name]="row.name" [photoUrl]="row.photoUrl" size="sm" />
             @if (linkPlayers()) {
-              <a [routerLink]="'/players/' + row.playerId"
+              <a
+                [routerLink]="'/players/' + row.playerId"
+                [queryParams]="{ tournament: row.tournamentId }"
                 ><b>{{ row.name }}</b></a
               >
             } @else {
               <b>{{ row.name }}</b>
             }
             <small
-              >{{ row.teamName }}{{ row.tournamentName ? ' · ' + row.tournamentName : '' }}</small
+              ><app-team-link
+                [teamId]="row.teamId"
+                [name]="row.teamName"
+                [tournamentId]="row.tournamentId"
+              />{{ row.tournamentName ? ' · ' + row.tournamentName : '' }}</small
             >
             @if (!row.goalieTracked) {
               <small class="incomplete">Нет полных данных в протоколах</small>

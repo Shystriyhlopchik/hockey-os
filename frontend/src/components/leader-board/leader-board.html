@@ -1,28 +1,56 @@
 <section class="leader-board">
   <h3>{{ title() }}</h3>
   @if (first(); as leader) {
-    <a class="leader-feature" [routerLink]="'/players/' + leader.playerId"
-      ><span class="player-number">{{ leader[metric()] }}</span
-      ><app-team-badge class="leader-club" [team]="team(leader.teamId)" size="lg" />
-      <app-player-avatar
-        class="leader-portrait"
-        [name]="leader.name"
-        [photoUrl]="leader.photoUrl"
-        size="feature"
-      /><span class="player-caption"
-        >{{ team(leader.teamId)?.name }}<b>{{ leader.name }}</b></span
-      ></a
-    >
+    <div class="leader-feature">
+      <a
+        class="leader-player"
+        [routerLink]="'/players/' + leader.playerId"
+        [queryParams]="{ tournament: leader.tournamentId }"
+        [attr.aria-label]="'Профиль: ' + leader.name"
+        ><span class="player-number">{{ leader[metric()] }}</span
+        ><app-player-avatar
+          class="leader-portrait"
+          [name]="leader.name"
+          [photoUrl]="leader.photoUrl"
+          size="feature" /></a
+      ><app-team-link
+        class="leader-club"
+        [team]="team(leader.teamId)"
+        [teamId]="leader.teamId"
+        [tournamentId]="leader.tournamentId"
+        [badge]="true"
+        [showName]="false"
+        size="lg"
+      />
+      <div class="player-caption">
+        <app-team-link
+          [team]="team(leader.teamId)"
+          [teamId]="leader.teamId"
+          [tournamentId]="leader.tournamentId"
+        /><a
+          [routerLink]="'/players/' + leader.playerId"
+          [queryParams]="{ tournament: leader.tournamentId }"
+          ><b>{{ leader.name }}</b></a
+        >
+      </div>
+    </div>
     <ol>
       @for (row of leaders(); track row.playerId; let i = $index) {
         <li>
-          <a [routerLink]="'/players/' + row.playerId"
-            ><span>{{ i + 1 }}</span
-            ><app-team-badge [team]="team(row.teamId)" size="sm" /><span class="leader-name">{{
-              row.name
-            }}</span
-            ><b>{{ row[metric()] }}</b></a
-          >
+          <span class="leader-rank">{{ i + 1 }}</span
+          ><app-team-link
+            [team]="team(row.teamId)"
+            [teamId]="row.teamId"
+            [tournamentId]="row.tournamentId"
+            [badge]="true"
+            [showName]="false"
+            size="sm"
+          /><a
+            class="leader-name"
+            [routerLink]="'/players/' + row.playerId"
+            [queryParams]="{ tournament: row.tournamentId }"
+            >{{ row.name }}</a
+          ><b>{{ row[metric()] }}</b>
         </li>
       }
     </ol>

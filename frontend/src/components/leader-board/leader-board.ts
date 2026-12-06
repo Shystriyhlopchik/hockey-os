@@ -1,12 +1,12 @@
+import { TeamLink } from '../team-link/team-link';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PlayerStat, Team } from '../../core/models/league';
-import { TeamBadge } from '../team-badge/team-badge';
 @Component({
   selector: 'app-leader-board',
   standalone: true,
-  imports: [RouterLink, TeamBadge, PlayerAvatar],
+  imports: [RouterLink, PlayerAvatar, TeamLink],
   templateUrl: './leader-board.html',
   styleUrl: './leader-board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -16,6 +16,7 @@ export class Base { @PrimaryGeneratedColumn() id:number; @CreateDateColumn({type
   @Column() userId:number; @Column() tournamentId:number;
 }
 @Entity('teams') export class Team extends Base {
+  @Column({type:'varchar',nullable:true}) photoUrl:string|null;
   @Column({type:'varchar',nullable:true}) logoUrl:string|null;
   @Column() name:string; @Column() city:string; @Column() abbreviation:string;
   @Column({default:'#17475b'}) color:string; @Column({type:'text',default:''}) description:string;

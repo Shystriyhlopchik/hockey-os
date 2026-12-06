@@ -25,9 +25,12 @@
             <span class="rank" [class.leading]="row.position <= 3">{{ row.position }}</span>
           </td>
           <td>
-            <a [routerLink]="'/teams/' + row.teamId"
-              ><app-team-badge [team]="row" size="sm" /><b>{{ row.name }}</b></a
-            >
+            <app-team-link
+              [team]="row"
+              [teamId]="row.teamId"
+              [badge]="true"
+              [tournamentId]="tournamentId()"
+            />
             @if (row.tieNote) {
               <small>{{ row.tieNote }}</small>
             }

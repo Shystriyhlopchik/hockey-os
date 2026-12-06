@@ -55,6 +55,22 @@ const today=()=>new Date().toISOString().slice(0,10);
     if(actor){response.inactiveRegistrations=scopedRegs.filter(r=>!r.active);response.actor=actor;response.users=['superuser','community_admin'].includes(actor.role)?await m.find(User,{order:{id:'ASC'}}):[];response.assignments=['superuser','community_admin'].includes(actor.role)?await m.find(Assignment):[];}
     return response;
   }
+  async playerMatches(id:number){
+    await this.entity(Player,id);
+    const m=this.db.manager,tournaments=(await m.find(Tournament)).filter(t=>t.status!=='draft');
+    const tids=tournaments.map(t=>t.id);
+    if(!tids.length)return {matches:[]};
+    const matches=await m.find(Match,{where:{tournamentId:In(tids),status:'completed'},order:{startsAt:'DESC',id:'DESC'}});
+    const published=matches.filter(match=>match.protocolVersion>0);
+    if(!published.length)return {matches:[]};
+    const revisions=await m.find(Revision,{where:published.map(match=>({matchId:match.id,version:match.protocolVersion}))});
+    const players=await m.find(Player),byMatch=new Map(revisions.map(revision=>[revision.matchId,revision]));
+    return {matches:published.flatMap(match=>{
+      const revision=byMatch.get(match.id);if(!revision||![...revision.protocol.homeRoster,...revision.protocol.awayRoster].some(row=>row.playerId===id))return [];
+      const stat=this.statistics([revision],[match],players,tournaments).find(row=>row.playerId===id&&row.games>0);
+      return stat?[{match:publicSchedule(match),stat}]:[];
+    })};
+  }
   statistics(revisions:Revision[],matches:Match[],players:Player[],tournaments:Pick<Tournament,'id'|'rules'>[]){
     const rows=new Map<string,any>(),matchMap=new Map(matches.map(m=>[m.id,m])),pmap=new Map(players.map(p=>[p.id,p]));
     const rulesMap=new Map(tournaments.map(t=>[t.id,t.rules]));
@@ -102,11 +118,11 @@ const today=()=>new Date().toISOString().slice(0,10);
     await this.db.manager.save(Tournament,t);await this.audit(actor,id?'update':'create','tournament',t.id,t.id,{rules});return t;
   }
   async season(actor:Actor,input:any){this.global(actor);if(!/^\d{4}-\d{2}-\d{2}$/.test(input.startsOn)||!/^\d{4}-\d{2}-\d{2}$/.test(input.endsOn)||input.endsOn<input.startsOn)throw new BadRequestException('Проверьте даты сезона');const s=await this.db.manager.save(Season,this.db.manager.create(Season,{name:text(input.name),startsOn:input.startsOn,endsOn:input.endsOn}));await this.audit(actor,'create','season',s.id,null);return s;}
-  async team(actor:Actor,input:any,id?:number,file?:ImageUpload){
-    let image:ImageChange|null=null;
+  async team(actor:Actor,input:any,id?:number,file?:ImageUpload,photoFile?:ImageUpload){
+    let image:ImageChange|null=null,photo:ImageChange|null=null;
     try {
       const team=await this.db.transaction(async m=>{
-        if(input.imageAction!==undefined)await lockImageChanges(m);
+        if(input.imageAction!==undefined||input.photoAction!==undefined)await lockImageChanges(m);
         if(!['superuser','community_admin'].includes(actor.role))await this.scope(actor,number(input.tournamentId),false,m);
         let team=new Team();
         if(id){
@@ -122,14 +138,16 @@ const today=()=>new Date().toISOString().slice(0,10);
         Object.assign(team,{name:text(input.name),city:text(input.city),abbreviation:text(input.abbreviation,1,4),color:input.color,description:text(input.description||'',0,5000)});
         image=await this.media.prepare('teams',team.logoUrl,input,file);
         if(image)team.logoUrl=image.url;
+        photo=await this.media.prepare('team-photos',team.photoUrl,{imageAction:input.photoAction,expectedImageUrl:input.expectedPhotoUrl},photoFile);
+        if(photo)team.photoUrl=photo.url;
         await m.save(Team,team);
         if(!id&&input.tournamentId){const t=await m.findOneOrFail(Tournament,{where:{id:number(input.tournamentId)},lock:{mode:'pessimistic_write'}});if(t.status!=='draft')throw new ConflictException('Новые команды добавляются до запуска турнира');t.teamIds=[...t.teamIds,team.id];await m.save(t);}
-        await this.audit(actor,id?'update':'create','team',team.id,input.tournamentId||null,{imageAction:image?input.imageAction:undefined},m);
+        await this.audit(actor,id?'update':'create','team',team.id,input.tournamentId||null,{imageAction:image?input.imageAction:undefined,photoAction:photo?input.photoAction:undefined},m);
         return team;
       });
-      await this.media.retire('teams',image);
+      await this.media.retire('teams',image);await this.media.retire('team-photos',photo);
       return team;
-    }catch(error){await this.media.discard(image);throw error;}
+    }catch(error){await this.media.discard(image);await this.media.discard(photo);throw error;}
   }
 
   playerNames(input:any){

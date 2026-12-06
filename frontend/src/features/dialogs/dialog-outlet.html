@@ -184,6 +184,13 @@
           />
         }
         @if (vm.modal() === 'team') {
+          <app-image-editor
+            kind="team-photo"
+            [imageUrl]="vm.teamPhotoDraft.url()"
+            [disabled]="vm.busy()"
+            (fileSelected)="vm.teamPhotoDraft.choose($event)"
+            (removed)="vm.teamPhotoDraft.remove()"
+          />
           <label
             >Название<input
               name="name"

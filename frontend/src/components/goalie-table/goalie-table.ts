@@ -1,3 +1,4 @@
+import { TeamLink } from '../team-link/team-link';
 import { PlayerAvatar } from '../player-avatar/player-avatar';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { formatGoalieTime } from '../../../../shared/goalie-statistics.js';
 @Component({
   selector: 'app-goalie-table',
   standalone: true,
-  imports: [RouterLink, PlayerAvatar],
+  imports: [RouterLink, PlayerAvatar, TeamLink],
   templateUrl: './goalie-table.html',
   styleUrl: './goalie-table.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

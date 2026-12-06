@@ -93,3 +93,18 @@
     padding: 9px;
   }
 }
+
+.preview.team-photo {
+  width: 160px;
+  height: 110px;
+}
+.preview.team-photo img {
+  object-fit: contain;
+  object-position: center;
+}
+@media (max-width: 480px) {
+  .preview.team-photo {
+    width: 85px;
+    height: 70px;
+  }
+}

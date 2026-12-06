@@ -1,3 +1,4 @@
+import { profileTournament, requestedTournament } from '../../features/profiles/profile-data';
 import { createImageDraft } from '../../features/media/image-draft';
 import { goalieSummary } from '../../../../shared/goalie-statistics.js';
 import { compareRoster, sortRoster } from '../../features/protocol/protocol-order';
@@ -361,11 +362,13 @@ function createLeagueState() {
     return changedScheduleRows(form().rows || []).length;
   });
   const imageDraft = createImageDraft({ form, modal, error });
+  const teamPhotoDraft = createImageDraft({ form, modal, error, kind: 'team-photo' });
   const hasUnsavedChanges = computed(() => {
     return (
       dirty() ||
       (modal() === 'calendar' && calendarChangeCount() > 0) ||
-      (['player', 'team'].includes(modal()) && imageDraft.changed())
+      (['player', 'team'].includes(modal()) && imageDraft.changed()) ||
+      (modal() === 'team' && teamPhotoDraft.changed())
     );
   });
   const protocolTeams = computed(() => {
@@ -422,12 +425,46 @@ function createLeagueState() {
       modal.set('delete-player');
     }, '');
   }
-  function selectTournament(id: number) {
+  function selectTournament(id: number, updateUrl = true) {
     playerListScope.set('tournament');
     tournamentId.set(Number(id));
     registrationStatus.set('active');
     localStorage.setItem('hockey_tournament', String(id));
+    if (
+      updateUrl &&
+      !isOffice() &&
+      ['teams', 'players', 'tournaments'].includes(route()) &&
+      requestedTournament(router.url) !== Number(id)
+    )
+      void router.navigate([], {
+        queryParams: { tournament: Number(id) },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     teamFilter.set(0);
+  }
+  function seasonNameFor(id: number) {
+    const t = data().tournaments.find((t) => t.id === id);
+    return data().seasons.find((s) => s.id === t?.seasonId)?.name || '—';
+  }
+  function applyPublicContext(url: string) {
+    const parsed = parseRoute(url);
+    if (!['teams', 'players', 'matches', 'tournaments'].includes(parsed.route)) return;
+    const id =
+      parsed.route === 'tournaments' && parsed.entityId
+        ? parsed.entityId
+        : profileTournament(
+            data(),
+            parsed.route,
+            parsed.entityId,
+            requestedTournament(url),
+            tournamentId(),
+          );
+    const t = data().tournaments.find((t) => t.id === id);
+    if (t) {
+      if (seasonId() && seasonId() !== t.seasonId) seasonId.set(t.seasonId);
+      selectTournament(t.id, false);
+    }
   }
   function teamById(id: number | null) {
     return (
@@ -619,6 +656,7 @@ function createLeagueState() {
       return;
     clearPlayerIdentity();
     imageDraft.reset();
+    teamPhotoDraft.reset();
     modal.set('');
     error.set('');
   }
@@ -628,6 +666,7 @@ function createLeagueState() {
       return;
     }
     imageDraft.reset();
+    teamPhotoDraft.reset();
     const t = tournament();
     if (['registration', 'edit-registration', 'schedule', 'playoff'].includes(kind) && !t) {
       error.set('Сначала создайте или выберите турнир.');
@@ -828,7 +867,11 @@ function createLeagueState() {
             await request(
               `workspace/${plural[k]}${f.id ? '/' + f.id : ''}`,
               f.id ? 'PATCH' : 'POST',
-              k === 'player' || k === 'team' ? imageDraft.body(f, k) : f,
+              k === 'team'
+                ? teamPhotoDraft.body(imageDraft.body(f, k), 'team-photo')
+                : k === 'player'
+                  ? imageDraft.body(f, k)
+                  : f,
             );
           } catch (error) {
             if (k === 'player') await checkPlayerIdentity();
@@ -836,6 +879,7 @@ function createLeagueState() {
           }
         }
         imageDraft.reset();
+        teamPhotoDraft.reset();
         modal.set('');
         await refresh();
       },
@@ -1049,6 +1093,7 @@ function createLeagueState() {
       if (revision !== refreshRevision) return;
       data.set(result.data);
       hasData.set(true);
+      if (!isOffice()) applyPublicContext(router.url);
       actor.set(result.session.actor);
       work.set(result.session.work || emptySnapshot());
       if (tournaments().length && !tournaments().some((item: any) => item.id === tournamentId()))
@@ -1186,7 +1231,8 @@ function createLeagueState() {
       scheduleFilter.set('all');
       teamFilter.set(0);
       error.set('');
-      if (route() === 'tournaments' && entityId()) selectTournament(entityId());
+      if (route() === 'tournaments' && entityId()) selectTournament(entityId(), false);
+      applyPublicContext(event.urlAfterRedirects);
     });
   combineLatest([toObservable(location), toObservable(actor), toObservable(hasData)])
     .pipe(
@@ -1306,6 +1352,8 @@ function createLeagueState() {
     calendarRows,
     calendarChangeCount,
     imageDraft,
+    teamPhotoDraft,
+    seasonNameFor,
     hasUnsavedChanges,
     protocolTeams,
     protocolTimeHint,

@@ -1,23 +1,21 @@
 <div class="public-filter">
-  @if (vm.route() !== 'calendar') {
-    <label class="tournament-label"
-      >Турнир<select
-        [ngModel]="vm.tournament()?.id"
-        (ngModelChange)="vm.selectTournament($event)"
-        aria-label="Турнир"
-        [disabled]="!vm.tournaments().length"
-      >
-        @for (t of vm.tournaments(); track t.id) {
-          <option [ngValue]="t.id">{{ t.name }}</option>
-        }
-      </select></label
+  <label class="tournament-label"
+    >Турнир<select
+      [ngModel]="vm.tournament()?.id"
+      (ngModelChange)="vm.selectTournament($event)"
+      aria-label="Турнир"
+      [disabled]="!availableTournaments().length"
     >
-  }
+      @for (t of availableTournaments(); track t.id) {
+        <option [ngValue]="t.id">{{ t.name }}</option>
+      }
+    </select></label
+  >
   <label class="season-label"
     >Сезон<select
       class="season-select"
       [ngModel]="vm.seasonId()"
-      (ngModelChange)="vm.selectSeason($event)"
+      (ngModelChange)="selectSeason($event)"
       aria-label="Сезон"
     >
       <option [ngValue]="0">Все сезоны</option>
@@ -27,56 +25,143 @@
     </select></label
   >
 </div>
-
-@if (vm.team(); as selectedTeam) {
-  <section class="content-section">
-    <a routerLink="/teams" class="back-link">← Все команды</a>
-    <div class="profile-hero">
-      <app-team-badge [team]="selectedTeam" size="lg" />
+@if (vm.team(); as club) {
+  <section class="content-section team-profile">
+    <a routerLink="/teams" [queryParams]="{ tournament: vm.tournament()?.id }" class="back-link"
+      >← Все команды</a
+    >
+    <header class="team-heading">
+      <app-team-badge [team]="club" size="lg" />
       <div>
-        <span class="eyebrow">{{ selectedTeam.city }} · ХОККЕЙНЫЙ КЛУБ</span>
-        <h1>{{ selectedTeam.name }}</h1>
-        <p>{{ selectedTeam.description }}</p>
+        <span class="eyebrow">{{ club.city }} · ХОККЕЙНЫЙ КЛУБ</span>
+        <h1>{{ club.name }}</h1>
+        <p>{{ vm.tournament()?.name }} · {{ vm.seasonName() }}</p>
       </div>
-      <div class="profile-stat">
-        <b>{{ vm.teamStats(selectedTeam.id)?.points || 0 }}</b
-        ><span>ОЧКОВ В СЕЗОНЕ</span>
-      </div>
+    </header>
+    <div class="team-intro">
+      <figure>
+        @if (club.photoUrl && photoError() !== club.photoUrl) {
+          <img
+            [src]="club.photoUrl"
+            [alt]="'Командная фотография ' + club.name"
+            (error)="photoError.set(club.photoUrl)"
+          />
+        } @else {
+          <div class="photo-placeholder">
+            <app-team-badge [team]="club" size="lg" /><span
+              >Фотография команды пока не добавлена</span
+            >
+          </div>
+        }
+        <figcaption>{{ club.name }} · {{ club.city }}</figcaption>
+      </figure>
+      <section class="team-about">
+        <span class="eyebrow">О КОМАНДЕ</span>
+        <h2>{{ club.name }}</h2>
+        <p>{{ club.description || 'Описание команды пока не добавлено.' }}</p>
+        <dl>
+          <div>
+            <dt>Город</dt>
+            <dd>{{ club.city }}</dd>
+          </div>
+          <div>
+            <dt>Турнир</dt>
+            <dd>{{ vm.tournament()?.name || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Игроков в действующей заявке</dt>
+            <dd>{{ roster().length }}</dd>
+          </div>
+        </dl>
+      </section>
     </div>
-    <h2>Состав команды</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>№</th>
-            <th>Игрок</th>
-            <th>Амплуа</th>
-            <th>Квалификация</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of vm.teamRoster(selectedTeam.id); track r.id) {
-            <tr>
-              <td>{{ r.number }}</td>
-              <td>
-                <a [routerLink]="'/players/' + r.playerId"
-                  ><app-player-avatar
-                    [name]="r.player?.name || 'Хоккеист'"
-                    [photoUrl]="r.player?.photoUrl"
-                    size="sm"
-                  /><b>{{ r.player?.name }}</b></a
-                >
-                <span class="badge">{{
-                  r.captain === 'C' ? 'Капитан' : r.captain === 'A' ? 'Ассистент' : ''
-                }}</span>
-              </td>
-              <td>{{ vm.positions[r.player?.position] }}</td>
-              <td>{{ vm.qualifications[r.player?.qualification] }}</td>
-            </tr>
+    @if (vm.tournament()?.teamIds?.includes(club.id)) {
+      <section class="profile-section">
+        <div class="section-heading">
+          <h2>Турнир в цифрах</h2>
+          <span class="muted">{{ vm.tournament()?.name }} · {{ vm.seasonName() }}</span>
+        </div>
+        <app-profile-metrics [items]="metrics()" />
+        <p class="table-note">
+          Командные показатели — по турнирной таблице. Условные шайбы технических результатов не
+          учитываются.
+        </p>
+      </section>
+      <section class="profile-section" aria-label="Матчи команды">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">ПУТЬ КОМАНДЫ</span>
+            <h2>Матчи команды</h2>
+          </div>
+          <div class="tabs" role="group" aria-label="Показать матчи">
+            <button
+              type="button"
+              [class.active]="matchStatus() === 'completed'"
+              [attr.aria-pressed]="matchStatus() === 'completed'"
+              (click)="matchStatus.set('completed')"
+            >
+              Сыгранные</button
+            ><button
+              type="button"
+              [class.active]="matchStatus() === 'scheduled'"
+              [attr.aria-pressed]="matchStatus() === 'scheduled'"
+              (click)="matchStatus.set('scheduled')"
+            >
+              Предстоящие
+            </button>
+          </div>
+        </div>
+        <div class="team-match-grid">
+          @for (m of games(); track m.id) {
+            <app-match-card
+              [match]="m"
+              [teams]="vm.data().teams"
+              [tournamentName]="vm.tournamentName(m.tournamentId)"
+            />
+          } @empty {
+            <p class="empty">
+              {{
+                matchStatus() === 'completed'
+                  ? 'Опубликованных результатов в выбранном турнире пока нет.'
+                  : 'Предстоящих игр в выбранном турнире нет.'
+              }}
+            </p>
           }
-        </tbody>
-      </table>
-    </div>
+        </div>
+      </section>
+      <section class="profile-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">ЛЮДИ, КОТОРЫЕ ДЕЛАЮТ ИГРУ</span>
+            <h2>Состав команды</h2>
+          </div>
+          <span class="muted">{{ vm.tournament()?.name }} · {{ roster().length }} игроков</span>
+        </div>
+        <div class="player-card-grid">
+          @for (r of roster(); track r.id) {
+            <app-player-card
+              [player]="r.player"
+              [number]="r.number"
+              [captain]="r.captain"
+              [team]="club"
+              [tournamentId]="r.tournamentId"
+              [stats]="r.stats"
+            />
+          } @empty {
+            <p class="empty">Действующая заявка в выбранном турнире пока не заполнена.</p>
+          }
+        </div>
+      </section>
+    } @else {
+      <p class="empty">
+        Команда не участвует в выбранном турнире. Выберите другой турнир или сезон.
+      </p>
+    }
+  </section>
+} @else if (vm.entityId()) {
+  <section class="content-section">
+    <h1>Команда не найдена</h1>
+    <a routerLink="/teams">К списку команд →</a>
   </section>
 } @else {
   <section class="content-section">
@@ -95,7 +180,10 @@
     </div>
     <div class="club-grid">
       @for (t of vm.filteredTeams(); track t.id) {
-        <a class="club-card" [routerLink]="'/teams/' + t.id"
+        <a
+          class="club-card"
+          [routerLink]="'/teams/' + t.id"
+          [queryParams]="{ tournament: vm.tournament()?.id }"
           ><span class="eyebrow">{{ t.city }}</span
           ><app-team-badge [team]="t" size="lg" />
           <h2>{{ t.name }}</h2>
@@ -104,6 +192,8 @@
             ><span>{{ vm.teamStats(t.id)?.played || 0 }} матчей</span><b>↗</b>
           </div></a
         >
+      } @empty {
+        <p class="empty">Команды по этим фильтрам не найдены.</p>
       }
     </div>
   </section>

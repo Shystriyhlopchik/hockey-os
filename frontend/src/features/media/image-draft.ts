@@ -1,26 +1,11 @@
 import { computed, inject, DestroyRef, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 
-export type CardImageKind = 'player' | 'team';
-export function buildImageBody(
-  form: Record<string, any>,
-  kind: CardImageKind,
-  file: File | null,
-  removed: boolean,
-): Record<string, any> | FormData {
-  if (!file && !removed) return form;
-  const data = {
-    ...form,
-    imageAction: file ? 'replace' : 'remove',
-    expectedImageUrl: form[kind === 'player' ? 'photoUrl' : 'logoUrl'] ?? null,
-  };
-  if (!file) return data;
-  const body = new FormData();
-  body.append('data', JSON.stringify(data));
-  body.append('image', file);
-  return body;
-}
+import { buildImageBody } from './image-body';
+import type { CardImageKind } from './image-body';
+export { buildImageBody } from './image-body';
 export function createImageDraft(context: {
+  kind?: CardImageKind;
   form: Signal<any>;
   modal: Signal<string>;
   error: { set(value: string): void };
@@ -56,7 +41,9 @@ export function createImageDraft(context: {
     removed()
       ? null
       : preview() ||
-        context.form()?.[context.modal() === 'player' ? 'photoUrl' : 'logoUrl'] ||
+        context.form()?.[
+          context.kind === 'team-photo' || context.modal() === 'player' ? 'photoUrl' : 'logoUrl'
+        ] ||
         null,
   );
   const changed = computed(() => !!file() || removed());

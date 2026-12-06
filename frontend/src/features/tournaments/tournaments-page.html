@@ -36,7 +36,13 @@
           w.place === 1 ? 'ЧЕМПИОН' : w.place === 2 ? 'СЕРЕБРО' : 'БРОНЗА'
         }}</span
         ><app-team-badge [team]="vm.teamById(w.teamId)" size="lg" />
-        <h2>{{ vm.teamName(w.teamId) }}</h2>
+        <h2>
+          <app-team-link
+            [teamId]="w.teamId"
+            [name]="vm.teamName(w.teamId)"
+            [tournamentId]="vm.tournament()?.id"
+          />
+        </h2>
         <small>{{ w.place }} место · {{ vm.seasonName() }}</small>
       </div>
     }
@@ -69,7 +75,7 @@
     </div>
   </div>
   <h2>Регулярный этап</h2>
-  <app-standings-table [rows]="vm.standings()" />
+  <app-standings-table [tournamentId]="vm.tournament()?.id" [rows]="vm.standings()" />
   <p class="table-note">
     Победа — {{ vm.tournament()?.rules?.pointsWin }} очка · ничья —
     {{ vm.tournament()?.rules?.pointsDraw }} · поражение — {{ vm.tournament()?.rules?.pointsLoss }}.
@@ -98,11 +104,19 @@
               <section class="series-card">
                 <small>ДО {{ s.winsRequired }} ПОБЕД</small>
                 <div [class.series-winner]="s.winnerId === s.team1Id">
-                  <span>{{ vm.teamName(s.team1Id) }}</span
+                  <span
+                    ><app-team-link
+                      [teamId]="s.team1Id"
+                      [name]="vm.teamName(s.team1Id)"
+                      [tournamentId]="vm.tournament()?.id" /></span
                   ><b>{{ s.wins1 }}</b>
                 </div>
                 <div [class.series-winner]="s.winnerId === s.team2Id">
-                  <span>{{ vm.teamName(s.team2Id) }}</span
+                  <span
+                    ><app-team-link
+                      [teamId]="s.team2Id"
+                      [name]="vm.teamName(s.team2Id)"
+                      [tournamentId]="vm.tournament()?.id" /></span
                   ><b>{{ s.wins2 }}</b>
                 </div>
                 <small>{{

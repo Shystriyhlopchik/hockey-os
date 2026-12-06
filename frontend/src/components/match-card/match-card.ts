@@ -1,14 +1,14 @@
+import { TeamLink } from '../team-link/team-link';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LeagueMatch, Team } from '../../core/models/league';
 import { matchDate, matchTime } from '../../core/format/match-format';
 import { ScheduleStatus } from '../schedule-status/schedule-status';
 import { hasPublicSchedule } from '../../features/calendar/schedule-status';
-import { TeamBadge } from '../team-badge/team-badge';
 @Component({
   selector: 'app-match-card',
   standalone: true,
-  imports: [RouterLink, TeamBadge, ScheduleStatus],
+  imports: [RouterLink, ScheduleStatus, TeamLink],
   templateUrl: './match-card.html',
   styleUrl: './match-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -48,3 +48,16 @@
     height: 145px;
   }
 }
+
+.profile {
+  width: 240px;
+  height: 300px;
+  font-size: 72px;
+}
+@media (max-width: 750px) {
+  .profile {
+    width: 160px;
+    height: 200px;
+    font-size: 52px;
+  }
+}

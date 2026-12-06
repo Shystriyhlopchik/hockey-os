@@ -4,7 +4,7 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 
-export type ImageKind = 'players' | 'teams';
+export type ImageKind = 'players' | 'teams' | 'team-photos';
 export interface ImageUpload { buffer: Buffer; mimetype: string; }
 export interface ImageChange { url: string | null; previous: string | null; created?: string; }
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -22,7 +22,7 @@ export function mediaBody(body: any): any {
 
 export function ownedImagePath(url: string | null, kind: ImageKind): string | null {
   if (!url) return null;
-  const match = /^\/uploads\/(players|teams)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp)$/.exec(url);
+  const match = /^\/uploads\/(players|teams|team-photos)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp)$/.exec(url);
   return match?.[1] === kind ? resolve(mediaDirectory(kind), match[2]) : null;
 }
 
@@ -33,7 +33,7 @@ export async function normalizeImage(file: ImageUpload, kind: ImageKind): Promis
     const metadata = await image.metadata();
     const mime = ({jpeg:'image/jpeg',png:'image/png',webp:'image/webp'} as Record<string,string>)[metadata.format || ''];
     if (!mime || mime !== file.mimetype || (metadata.pages || 1) > 1 || !metadata.width || !metadata.height || metadata.width < 32 || metadata.height < 32) throw Error();
-    return await image.rotate().resize({width:kind === 'players' ? 800 : 512,height:kind === 'players' ? 1000 : 512,fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();
+    return await image.rotate().resize({width:kind === 'players' ? 800 : kind === 'team-photos' ? 1600 : 512,height:kind === 'teams' ? 512 : 1000,fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();
   } catch { throw new BadRequestException('Нужен корректный JPEG, PNG или WebP размером не менее 32×32 пикселей; анимация не поддерживается'); }
 }
 

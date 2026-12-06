@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.player-hero {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  padding: 32px;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  background: radial-gradient(ellipse at 10% 100%, #3e252c, transparent 65%), var(--surface);
+}
+.player-hero h1 {
+  font:
+    500 clamp(30px, 4vw, 47px) Oswald,
+    sans-serif;
+  line-height: 1.15;
+  max-width: 780px;
+  margin: 14px 0 18px;
+  overflow-wrap: anywhere;
+}
+.player-hero p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.affiliations {
+  margin-top: 24px;
+}
+.affiliations > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.affiliations small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.context-label {
+  margin-top: 18px;
+}
+.profile-section {
+  margin-top: 44px;
+}
+.catalog-options {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.player-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.appearance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.appearance-grid article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.appearance-grid app-match-card {
+  flex: 1;
+}
+.contribution {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 13px;
+  background: var(--surface-raised);
+  font-size: 11px;
+  color: var(--muted);
+}
+.contribution b {
+  color: var(--text);
+}
+.empty {
+  grid-column: 1/-1;
+}
+.section-heading {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+@media (max-width: 1050px) {
+  .player-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .appearance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 750px) {
+  .player-hero {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 22px;
+    padding: 22px;
+  }
+  .player-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .player-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 24px 18px;
+  }
+  .affiliations > div {
+    justify-content: center;
+  }
+  .player-card-grid,
+  .appearance-grid {
+    grid-template-columns: 1fr;
+  }
+  .profile-section {
+    margin-top: 32px;
+  }
+}

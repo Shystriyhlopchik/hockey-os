@@ -1,9 +1,9 @@
-import {FileInterceptor} from '@nestjs/platform-express';
+import {FileInterceptor,FileFieldsInterceptor} from '@nestjs/platform-express';
 import {mediaBody,MAX_IMAGE_BYTES} from './media/media.service';
 import type {ImageUpload} from './media/media.service';
 import {goalSituationLabel,penaltyStart,OFFICIAL_ROLES} from '../../shared/protocol-details.js';
 import {goalieSummary,formatGoalieTime} from '../../shared/goalie-statistics.js';
-import {Controller,Get,Post,Patch,Delete,Body,Param,Req,Res,ParseIntPipe,UnauthorizedException,HttpCode,UseInterceptors,UploadedFile} from '@nestjs/common';
+import {Controller,Get,Post,Patch,Delete,Body,Param,Req,Res,ParseIntPipe,UnauthorizedException,HttpCode,UseInterceptors,UploadedFile,UploadedFiles} from '@nestjs/common';
 import {JwtService} from '@nestjs/jwt';
 import type {Response} from 'express';
 import {AppService} from './app.service';
@@ -17,6 +17,7 @@ import {sortProtocolRoster,chronologicalProtocolGoals} from './domain';
   constructor(private app:AppService,private jwt:JwtService){}
   @Public() @Get('health') async health(){await this.app.db.query('SELECT 1');return {status:'ok',application:'hockey-os'};}
   @Public() @Get('public') snapshot(){return this.app.snapshot();}
+  @Public() @Get('players/:id/matches') playerMatches(@Param('id',ParseIntPipe) id:number){return this.app.playerMatches(id);}
   @Public() @Get('matches/:id') detail(@Param('id',ParseIntPipe) id:number){return this.app.matchDetail(id);}
   @Public() @Post('auth/login') @HttpCode(200) async login(@Body() body:any,@Req() req:AuthRequest,@Res({passthrough:true}) res:Response){
     const key=req.ip||'local',now=Date.now();let a=this.attempts.get(key);if(!a||a.until<now){a={count:0,until:now+60000};this.attempts.set(key,a);}if(this.attempts.size>1000)for(const[k,v]of this.attempts)if(v.until<now)this.attempts.delete(k);
@@ -41,8 +42,8 @@ import {sortProtocolRoster,chronologicalProtocolGoals} from './domain';
   @Post('workspace/tournaments/:id/launch') launch(@Param('id',ParseIntPipe) id:number,@Req() r:AuthRequest){return this.app.launch(r.actor,id);}
   @Post('workspace/tournaments/:id/playoff') playoff(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest){return this.app.startPlayoff(r.actor,id,b.size);}
   @Post('workspace/seasons') season(@Body() b:any,@Req() r:AuthRequest){return this.app.season(r.actor,b);}
-  @Post('workspace/teams') @UseInterceptors(FileInterceptor('image',{limits:{fileSize:MAX_IMAGE_BYTES,files:1,fields:1,fieldSize:1024*1024}})) createTeam(@Body() b:any,@Req() r:AuthRequest,@UploadedFile() file?:ImageUpload){return this.app.team(r.actor,mediaBody(b),undefined,file);}
-  @Patch('workspace/teams/:id') @UseInterceptors(FileInterceptor('image',{limits:{fileSize:MAX_IMAGE_BYTES,files:1,fields:1,fieldSize:1024*1024}})) team(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest,@UploadedFile() file?:ImageUpload){return this.app.team(r.actor,mediaBody(b),id,file);}
+  @Post('workspace/teams') @UseInterceptors(FileFieldsInterceptor([{name:'image',maxCount:1},{name:'teamPhoto',maxCount:1}],{limits:{fileSize:MAX_IMAGE_BYTES,files:2,fields:1,fieldSize:1024*1024}})) createTeam(@Body() b:any,@Req() r:AuthRequest,@UploadedFiles() files?:{image?:ImageUpload[];teamPhoto?:ImageUpload[]}){return this.app.team(r.actor,mediaBody(b),undefined,files?.image?.[0],files?.teamPhoto?.[0]);}
+  @Patch('workspace/teams/:id') @UseInterceptors(FileFieldsInterceptor([{name:'image',maxCount:1},{name:'teamPhoto',maxCount:1}],{limits:{fileSize:MAX_IMAGE_BYTES,files:2,fields:1,fieldSize:1024*1024}})) team(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest,@UploadedFiles() files?:{image?:ImageUpload[];teamPhoto?:ImageUpload[]}){return this.app.team(r.actor,mediaBody(b),id,files?.image?.[0],files?.teamPhoto?.[0]);}
   @Post('workspace/players/check-name') @HttpCode(200) checkPlayerName(@Body() b:any,@Req() r:AuthRequest){return this.app.checkPlayerName(r.actor,b);}
   @Post('workspace/players') @UseInterceptors(FileInterceptor('image',{limits:{fileSize:MAX_IMAGE_BYTES,files:1,fields:1,fieldSize:1024*1024}})) createPlayer(@Body() b:any,@Req() r:AuthRequest,@UploadedFile() file?:ImageUpload){return this.app.player(r.actor,mediaBody(b),undefined,file);}
   @Patch('workspace/players/:id') @UseInterceptors(FileInterceptor('image',{limits:{fileSize:MAX_IMAGE_BYTES,files:1,fields:1,fieldSize:1024*1024}})) player(@Param('id',ParseIntPipe) id:number,@Body() b:any,@Req() r:AuthRequest,@UploadedFile() file?:ImageUpload){return this.app.player(r.actor,mediaBody(b),id,file);}

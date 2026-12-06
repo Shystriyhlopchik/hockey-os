@@ -1,4 +1,5 @@
 export interface Team {
+  photoUrl?: string | null;
   logoUrl?: string | null;
   id: number;
   name: string;

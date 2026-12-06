@@ -1,0 +1,65 @@
+<article class="player-card">
+  <a
+    class="portrait"
+    [routerLink]="'/players/' + player().id"
+    [queryParams]="{ tournament: tournamentId() || null }"
+    [attr.aria-label]="'Профиль: ' + player().name"
+  >
+    <app-player-avatar [name]="player().name" [photoUrl]="player().photoUrl" size="lg" />
+    @if (number() !== undefined) {
+      <span class="number">№ {{ number() }}</span>
+    }
+    @if (captain()) {
+      <span class="captain">{{ captain() === 'C' ? 'Капитан' : 'Ассистент' }}</span>
+    }
+  </a>
+  <div class="body">
+    <small
+      >{{ positions[player().position] }}
+      @if (player().birthYear) {
+        · {{ player().birthYear }} г. р.
+      }
+    </small>
+    <h3>
+      <a
+        [routerLink]="'/players/' + player().id"
+        [queryParams]="{ tournament: tournamentId() || null }"
+        >{{ player().name }}</a
+      >
+    </h3>
+    @if (team(); as club) {
+      <app-team-link [team]="club" [tournamentId]="tournamentId()" />
+    }
+    @if (stats(); as s) {
+      <dl>
+        <div>
+          <dt>Игры</dt>
+          <dd>{{ s.games }}</dd>
+        </div>
+        @if (player().position === 'G') {
+          <div>
+            <dt>Пропущено</dt>
+            <dd>{{ s.goalieTracked ? s.goalsAgainst : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Штр</dt>
+            <dd>{{ s.penaltyMinutes }}</dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Шайбы</dt>
+            <dd>{{ s.goals }}</dd>
+          </div>
+          <div>
+            <dt>Передачи</dt>
+            <dd>{{ s.assists }}</dd>
+          </div>
+          <div>
+            <dt>Очки</dt>
+            <dd>{{ s.points }}</dd>
+          </div>
+        }
+      </dl>
+    }
+  </div>
+</article>

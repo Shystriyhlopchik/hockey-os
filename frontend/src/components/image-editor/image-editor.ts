@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 })
 export class ImageEditor {
   readonly imageUrl = input<string | null>(null);
-  readonly kind = input<'player' | 'team'>('player');
+  readonly kind = input<'player' | 'team' | 'team-photo'>('player');
   readonly disabled = input(false);
   readonly fileSelected = output<File>();
   readonly removed = output<void>();
