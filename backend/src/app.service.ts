@@ -273,7 +273,8 @@ const today=()=>new Date().toISOString().slice(0,10);
       const own=regs.filter(r=>r.teamId===teamId&&r.playerId!==playerId);
       if(own.length>=t.rules.maxRoster)throw new ConflictException('Сезонная заявка заполнена');
       if(captain&&own.filter(r=>r.captain===captain).length>=(captain==='C'?1:2))throw new ConflictException('Лимит капитанов или ассистентов достигнут');
-      const season=await this.entity(Season,t.seasonId,m);this.playerEligibility(player,t,season.startsOn);
+      // A player may reach the minimum age during the season. Match eligibility is checked separately on the match date.
+      this.playerEligibility(player,t,today());
       const teamPlayers=await m.findBy(Player,{id:In(own.map(r=>r.playerId).length?own.map(r=>r.playerId):[0])});
       if(player.qualification==='school'&&teamPlayers.filter(p=>p.qualification==='school').length>=t.rules.schoolLimit)throw new ConflictException('Исчерпана квота спортшкольников');
       if(player.qualification==='former_master'&&teamPlayers.filter(p=>p.qualification==='former_master').length>=t.rules.formerMasterLimit)throw new ConflictException('Исчерпана квота бывших мастеров');
@@ -286,7 +287,8 @@ const today=()=>new Date().toISOString().slice(0,10);
   }
   playerEligibility(p:Player,t:Tournament,date:string){
     const age=ageOn(p.birthDate,date);
-    if(age<t.rules.minAge&&!(t.division==='40+'&&p.position==='G'&&p.qualification==='school'&&age>=36))throw new BadRequestException(`${name(p)}: возраст не соответствует дивизиону`);
+    const minimumAge=t.division==='40+'&&p.position==='G'&&p.qualification==='school'?Math.min(t.rules.minAge,36):t.rules.minAge;
+    if(age<minimumAge)throw new BadRequestException(`${name(p)}: возраст не соответствует дивизиону. На ${date.split('-').reverse().join('.')} — ${age} лет; требуется не менее ${minimumAge}.`);
     if(p.qualification==='former_master'&&age<46)throw new BadRequestException(`${name(p)}: статус мастера снимается с 46 лет`);
     if(t.rules.profile==='festival'&&t.division==='40+'&&p.qualification==='school'&&!(p.position==='G'&&age>=36))throw new BadRequestException(`${name(p)}: в 40+ спортшкольник допускается только вратарём от 36 лет`);
   }

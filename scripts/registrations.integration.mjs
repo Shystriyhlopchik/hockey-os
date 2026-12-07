@@ -478,6 +478,134 @@ try {
   ok(
     "История изменений записана в аудит; номера и статистика сыгранных матчей не изменились",
   );
+  // Keep the birthday fixture relative to the registration date, not the seed season.
+  const dateOnly = (value) => value.toISOString().slice(0, 10);
+  const currentDate = dateOnly(new Date());
+  const currentYear = Number(currentDate.slice(0, 4));
+  const birthYear = currentYear - 18;
+  const birthdaySuffix = currentDate.slice(5) === "02-29" ? "02-28" : currentDate.slice(5);
+  const birthday = `${currentYear}-${birthdaySuffix}`;
+  const beforeBirthday = dateOnly(new Date(Date.parse(birthday) - 86400000));
+  const seasonStart = `${currentYear - 1}-${birthdaySuffix}`;
+  const youthFields = {
+    lastName: "Возрастной",
+    firstName: "Тест",
+    middleName: "Вратаревич",
+    birthDate: `${birthYear}-${birthdaySuffix}`,
+    position: "G",
+    qualification: "amateur",
+    insured: true,
+    medicallyCleared: true,
+    tournamentId: otherLeague.id,
+    teamId: otherLeague.teamIds[0],
+    number: 90,
+    registerAfter: true,
+  };
+  const previousSeasonStart = (
+    await db.query('SELECT "startsOn" FROM seasons WHERE id=$1', [otherLeague.seasonId])
+  ).rows[0].startsOn;
+  await db.query('UPDATE seasons SET "startsOn"=$2 WHERE id=$1', [otherLeague.seasonId, seasonStart]);
+  const youth = await api("workspace/players", "POST", youthFields, "secretary", 201);
+  let youthRegistration = (
+    await db.query('SELECT * FROM registrations WHERE "tournamentId"=$1 AND "playerId"=$2 AND active', [otherLeague.id, youth.id])
+  ).rows[0];
+  assert.ok(youthRegistration, "Player can be created with a registration after turning 18 during the season");
+  await withdraw(youthRegistration, "secretary");
+  youthRegistration = await latest(youthRegistration.id);
+  youthRegistration = await change(youthRegistration, {active: true}, "secretary");
+  assert.equal(youthRegistration.active, true);
+  const transferredYouth = await api("workspace/registrations", "POST", {
+    tournamentId: otherLeague.id,
+    teamId: otherLeague.teamIds[1],
+    playerId: youth.id,
+    number: 90,
+    captain: "",
+  }, "admin", 201);
+  assert.equal(transferredYouth.transfers, 1);
+  await api("workspace/registrations", "POST", {
+    tournamentId: otherLeague.id,
+    teamId: otherLeague.teamIds[0],
+    playerId: youth.id,
+    number: 90,
+    captain: "",
+  }, "admin", 201);
+  ok("Достигший 18 лет после начала сезона игрок создаётся с заявкой, восстанавливается и переходит в другую команду");
+
+  const underageFields = {
+    ...youthFields,
+    lastName: "Несовершеннолетний",
+    birthDate: `${birthYear + 1}-${birthdaySuffix}`,
+    number: 91,
+  };
+  const underageError = await api("workspace/players", "POST", underageFields, "secretary", 400);
+  assert.match(underageError.message, /возраст не соответствует дивизиону/);
+  assert.ok(underageError.message.includes(currentDate.split("-").reverse().join(".")));
+  assert.match(underageError.message, /17 лет; требуется не менее 18/);
+  assert.equal((await db.query('SELECT count(*) FROM players WHERE "lastName"=$1', [underageFields.lastName])).rows[0].count, "0");
+  const underage = await api("workspace/players", "POST", {...underageFields, registerAfter: false}, "admin", 201);
+  await api("workspace/registrations", "POST", {
+    tournamentId: otherLeague.id,
+    teamId: otherLeague.teamIds[0],
+    playerId: underage.id,
+    number: 91,
+    captain: "",
+  }, "admin", 400);
+  await api("workspace/registrations", "POST", {
+    tournamentId: t.id,
+    teamId: t.teamIds[0],
+    playerId: youth.id,
+    number: 90,
+    captain: "",
+  }, "admin", 400);
+  ok("Несовершеннолетний не получает заявку; отказ объясняет дату и возраст, создание с ошибочной заявкой откатывается, порог 40+ сохраняется");
+
+  const matchFixture = initial.matches.find(m =>
+    m.tournamentId === otherLeague.id && m.status === "scheduled" && m.homeTeamId === otherLeague.teamIds[0]);
+  assert.ok(matchFixture);
+  const matchWorkspace = await api("workspace");
+  const makeRoster = (teamId) => matchWorkspace.registrations
+    .filter(r => r.tournamentId === otherLeague.id && r.teamId === teamId && r.playerId !== row.playerId)
+    .filter(r => r.playerId !== youth.id)
+    .map(r => ({playerId: r.playerId, number: r.number,
+      position: matchWorkspace.players.find(p => p.id === r.playerId).position,
+      captain: r.captain || "", played: true}));
+  const {emptyProtocol} = req("./dist/domain.js");
+  const birthdayProtocol = emptyProtocol();
+  birthdayProtocol.timeBasis = "match";
+  birthdayProtocol.resolution = "draw";
+  birthdayProtocol.homeRoster = makeRoster(matchFixture.homeTeamId);
+  birthdayProtocol.awayRoster = makeRoster(matchFixture.awayTeamId);
+  const replacedKeeper = birthdayProtocol.homeRoster.find(r => r.position === "G");
+  assert.ok(replacedKeeper);
+  replacedKeeper.playerId = youth.id;
+  replacedKeeper.number = 90;
+  const publishBirthday = async (expected) => {
+    const detail = await api("workspace/matches/" + matchFixture.id);
+    return api("workspace/matches/" + matchFixture.id + "/publish", "POST", {
+      protocol: birthdayProtocol,
+      expectedDraftVersion: detail.draftVersion,
+      expectedProtocolVersion: detail.match.protocolVersion,
+      reason: "Проверка допуска после дня рождения",
+    }, "secretary", expected);
+  };
+  await db.query('UPDATE matches SET "startsAt"=$2 WHERE id=$1', [matchFixture.id, beforeBirthday + "T12:00:00Z"]);
+  const earlyMatchError = await publishBirthday(400);
+  assert.ok(earlyMatchError.message.includes(beforeBirthday.split("-").reverse().join(".")));
+  assert.match(earlyMatchError.message, /17 лет; требуется не менее 18/);
+  const failedMatch = (await db.query('SELECT "protocolVersion",status FROM matches WHERE id=$1', [matchFixture.id])).rows[0];
+  assert.deepEqual(failedMatch, {protocolVersion: 0, status: "scheduled"});
+  await db.query('UPDATE matches SET "startsAt"=$2 WHERE id=$1', [matchFixture.id, birthday + "T12:00:00Z"]);
+  await publishBirthday(201);
+  const birthdayPublished = await api("matches/" + matchFixture.id);
+  assert.ok(birthdayPublished.protocol.homeRoster.some(r => r.playerId === youth.id));
+  assert.equal(birthdayPublished.match.status, "completed");
+  assert.equal(JSON.stringify((await api("matches/" + played.id)).protocol), originalProtocol);
+  await db.query('UPDATE seasons SET "startsOn"=$2 WHERE id=$1', [otherLeague.seasonId, previousSeasonStart]);
+  const finalRules = (await api("workspace")).tournaments.find(x => x.id === otherLeague.id).rules;
+  assert.equal(finalRules.minAge, otherLeague.rules.minAge);
+  assert.equal(finalRules.maxGoalies, otherLeague.rules.maxGoalies);
+  ok("В протоколе возраст проверяется на дату игры: до 18-летия публикация отклоняется, в день рождения допускается; старые протоколы и лимиты не меняются");
+
   console.log(`Готово: ${passed} сквозных проверок заявок.`);
   if (process.env.SECRETARY_TEST_PREVIEW === "1") {
     // Restore fixture names and expose only a local test preview for the browser checks.
