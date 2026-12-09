@@ -11,7 +11,7 @@ import {
   rm,
   unlink,
   readdir,
-  stat,
+  stat as fileStat,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 const root = process.cwd(),
@@ -507,7 +507,7 @@ try {
     );
     for (let i = 0; i < 3600; i++) {
       try {
-        await stat(stopFile);
+        await fileStat(stopFile);
         break;
       } catch {}
       await delay(250);

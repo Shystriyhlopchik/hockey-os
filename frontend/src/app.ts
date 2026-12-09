@@ -10,7 +10,10 @@ import { DialogOutlet } from './features/dialogs/dialog-outlet';
   imports: [RouterOutlet, SiteHeader, SiteFooter, DialogOutlet],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
+  host: {
+    '[class.public-layout]': '!vm.isOffice()',
+    '(window:beforeunload)': 'onBeforeUnload($event)',
+  },
 })
 export class App {
   protected readonly vm = inject(LEAGUE_STATE);

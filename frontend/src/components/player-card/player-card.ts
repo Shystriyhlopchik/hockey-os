@@ -21,6 +21,7 @@ export class PlayerCard {
   }>();
   readonly number = input<number>();
   readonly captain = input('');
+  readonly featured = input(false);
   readonly team = input<Team>();
   readonly tournamentId = input<number>();
   readonly stats =

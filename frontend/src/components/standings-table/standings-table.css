@@ -1,70 +1,194 @@
 :host {
   display: block;
+  min-width: 0;
+}
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.table-toolbar > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.table-views {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.table-views button {
+  border: 0;
+  padding: 9px 16px;
+  color: var(--muted);
+  background: transparent;
+}
+.table-views button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.table-wrap {
+  isolation: isolate;
+  border: 1px solid #39424c;
+  background: var(--surface);
 }
 .standings {
   width: 100%;
+  min-width: 660px;
   border-collapse: separate;
-  border-spacing: 0 4px;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.standings th {
-  padding: 8px 12px;
-  color: var(--muted);
+.standings th,
+.standings td {
+  padding: 15px 10px;
+  border: 0;
+  border-bottom: 1px solid #39424c;
+  white-space: nowrap;
+}
+.standings thead th {
+  background: #303943;
+  color: #e4eaf0;
   font:
-    400 11px Oswald,
+    500 13px Oswald,
     sans-serif;
   text-transform: uppercase;
 }
-.standings th:nth-child(2) {
-  text-align: left;
-}
-.standings td {
-  padding: 10px 12px;
-  background: var(--surface-raised);
+.standings tbody td,
+.standings tbody th {
+  background: #202830;
+  color: #d7dfe7;
   font-size: 13px;
-  border: 0;
 }
-.standings td:nth-child(2) {
+.standings tbody tr:nth-child(even) > * {
+  background: #26303a;
+}
+.standings tbody tr:hover > * {
+  background-color: #303c48;
+}
+.standings tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.standings .place-column {
+  position: sticky;
+  left: 0;
+  width: 38px;
+  min-width: 38px;
+  padding-inline: 8px;
+  z-index: 2;
+}
+.standings .team-column {
+  position: sticky;
+  left: 38px;
+  width: 190px;
+  min-width: 190px;
+  max-width: 230px;
   text-align: left;
+  white-space: normal;
+  z-index: 2;
+  box-shadow: 1px 0 #46515d;
 }
-.standings td:nth-child(2) a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.standings .opponent-column {
+  min-width: 54px;
 }
-.standings b {
-  font:
-    400 15px Oswald,
-    sans-serif;
+.team-column app-team-link {
+  font-size: 13px;
+  font-weight: 400;
+}
+.team-column small {
+  display: block;
+  font-size: 10px;
+  color: #b7c1cc;
+  margin-top: 5px;
+}
+abbr {
+  text-decoration: none;
+  cursor: help;
 }
 .rank {
-  color: #8a929d;
+  color: #a7b3bf;
+  font:
+    500 16px Oswald,
+    sans-serif;
 }
 .rank.leading {
-  color: var(--accent);
+  color: #ff5672;
 }
-.points {
+.standings .points-column {
+  background: #38252f;
+  color: white;
   font-weight: 700;
 }
-.compact td {
-  padding: 8px 12px;
+.standings tbody tr:nth-child(even) .points-column {
+  background: #432b36;
 }
-.standings small {
-  font-size: 10px;
-  color: var(--muted);
-  display: block;
+.standings .diagonal {
+  background: repeating-linear-gradient(135deg, #303c48, #303c48 3px, #374450 3px, #374450 4px);
 }
-.compact {
-  min-width: 0;
+.pair-results {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.pair-results a {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 28px;
+  padding: 3px 4px;
+  border-radius: 2px;
+  color: #d9e3ed;
+  font-weight: 700;
+}
+.pair-results a.win {
+  color: #9ce0c0;
+}
+.pair-results a.loss {
+  color: #ffadb9;
+}
+.pair-results a:hover,
+.pair-results a:focus-visible {
+  background: #526170;
+  color: white;
+  text-decoration: underline;
+}
+sup {
+  font-size: 8px;
+  margin-left: 2px;
+}
+.not-played {
+  color: #8997a4;
+}
+.goals {
+  letter-spacing: 0.3px;
+}
+.table-legend {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #a8b4c0;
 }
 @media (max-width: 640px) {
-  .standings:not(.compact) {
-    min-width: 650px;
+  .standings .team-column {
+    min-width: 128px;
+    max-width: 144px;
+    width: 128px;
   }
+  .standings th,
   .standings td {
-    padding: 9px 10px;
+    padding: 12px 8px;
   }
-  .standings b {
-    font-size: 14px;
+  .team-column app-team-link {
+    font-size: 11px;
+  }
+  .table-toolbar > span {
+    font-size: 10px;
   }
 }

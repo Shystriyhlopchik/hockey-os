@@ -4,7 +4,7 @@
 }
 .player-hero {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr);
   align-items: center;
   gap: 40px;
   padding: 32px;
@@ -14,7 +14,7 @@
 }
 .player-hero h1 {
   font:
-    500 clamp(30px, 4vw, 47px) Oswald,
+    500 clamp(32px, 4vw, 64px) Oswald,
     sans-serif;
   line-height: 1.15;
   max-width: 780px;
@@ -52,7 +52,7 @@
 }
 .player-card-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 .appearance-grid {
@@ -98,7 +98,7 @@
 }
 @media (max-width: 750px) {
   .player-hero {
-    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     padding: 22px;
   }
@@ -122,5 +122,18 @@
   }
   .profile-section {
     margin-top: 32px;
+  }
+}
+
+.profile-card {
+  width: 100%;
+  max-width: 360px;
+}
+@media (max-width: 750px) {
+  .player-hero {
+    justify-items: center;
+  }
+  .player-hero > div {
+    width: 100%;
   }
 }

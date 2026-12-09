@@ -80,7 +80,8 @@
         <app-standings-table
           [tournamentId]="vm.tournament()?.id"
           [rows]="vm.standings()"
-          [compact]="true"
+          [matches]="vm.matches()"
+          [teams]="vm.data().teams"
         /><a
           class="btn primary slanted table-link"
           [routerLink]="'/tournaments/' + vm.tournament()?.id"

@@ -29,6 +29,7 @@ export interface LeagueMatch {
   resolution: string | null;
 }
 export interface Standing {
+  penaltyMinutes?: number;
   logoUrl?: string | null;
   teamId: number;
   position: number;

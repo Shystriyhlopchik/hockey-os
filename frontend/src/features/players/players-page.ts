@@ -72,6 +72,7 @@ export class PlayersPage {
     this.allStats().filter((row) => row.tournamentId === this.vm.tournament()?.id),
   );
   protected readonly summary = computed(() => playerTotals(this.selectedStats()));
+  protected readonly profileRegistration = computed(() => this.currentRegistrations().at(0));
   protected readonly currentRegistrations = computed(() =>
     this.vm
       .data()

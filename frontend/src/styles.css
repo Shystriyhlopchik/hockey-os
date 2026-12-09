@@ -119,8 +119,29 @@ p {
 small {
   font-size: 11px;
 }
-.public-main {
+app-root {
+  display: block;
+  min-height: 100vh;
+  background: var(--background);
+}
+app-root.public-layout {
+  background: #d3e2e9 url('/branding/ice-texture.svg') center top / 1200px 1200px repeat;
+}
+app-root.public-layout > .loading,
+app-root.public-layout > .empty {
   max-width: 1240px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  background: var(--background);
+}
+.public-main {
+  display: flow-root;
+  overflow-x: clip;
+  width: calc(100% - 64px);
+  background: var(--background);
+  box-shadow: 0 0 48px #203c4a26;
+  max-width: 1240px;
+
   padding: 0 30px;
   margin: auto;
   min-height: 65vh;
@@ -1810,6 +1831,7 @@ table a:hover {
 }
 @media (max-width: 640px) {
   .public-main {
+    width: calc(100% - 16px);
     padding: 0 20px;
   }
   .content-section {
@@ -2033,7 +2055,12 @@ table a:hover {
   .tabs {
     display: none !important;
   }
+  app-root.public-layout {
+    background: white;
+  }
   .public-main {
+    width: 100%;
+    box-shadow: none;
     max-width: none;
     padding: 0;
   }

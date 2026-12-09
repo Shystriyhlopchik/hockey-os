@@ -1,12 +1,12 @@
-<article class="player-card">
+<article class="player-card" [class.featured]="featured()">
   <a
     class="portrait"
     [routerLink]="'/players/' + player().id"
     [queryParams]="{ tournament: tournamentId() || null }"
     [attr.aria-label]="'Профиль: ' + player().name"
   >
-    <app-player-avatar [name]="player().name" [photoUrl]="player().photoUrl" size="lg" />
-    @if (number() !== undefined) {
+    <app-player-avatar [name]="player().name" [photoUrl]="player().photoUrl" size="card" />
+    @if (number() != null) {
       <span class="number">№ {{ number() }}</span>
     }
     @if (captain()) {

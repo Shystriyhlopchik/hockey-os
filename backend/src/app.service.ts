@@ -42,10 +42,11 @@ const today=()=>new Date().toISOString().slice(0,10);
     const ids=new Set(tournaments.map(t=>t.id)); const scopedRegs=allRegs.filter(r=>ids.has(r.tournamentId)); const registrations=scopedRegs.filter(r=>r.active);
     const visibleMatches=matches.filter(x=>ids.has(x.tournamentId)&&x.status!=='cancelled');
     const revisions=visibleMatches.some(x=>x.protocolVersion>0)?await m.find(Revision,{where:visibleMatches.filter(x=>x.protocolVersion>0).map(x=>({matchId:x.id,version:x.protocolVersion}))}):[];
+    const publishedByMatch=new Map(revisions.map(revision=>[revision.matchId,revision]));
     const standings:Record<number,any[]>={};
     for(const t of tournaments){
       const members=teams.filter(x=>t.teamIds.includes(x.id)).map(team=>{const pids=new Set(registrations.filter(r=>r.tournamentId===t.id&&r.teamId===team.id).map(r=>r.playerId));const ages=allPlayers.filter(p=>pids.has(p.id)).map(p=>ageOn(p.birthDate,today()));return {...team,averageAge:ages.length?ages.reduce((a,b)=>a+b,0)/ages.length:0};});
-      standings[t.id]=calculateStandings(members,visibleMatches.filter(x=>x.tournamentId===t.id) as any,t.rules).map(row=>({...row,logoUrl:teams.find(team=>team.id===row.teamId)?.logoUrl??null}));
+      standings[t.id]=calculateStandings(members,visibleMatches.filter(x=>x.tournamentId===t.id).map(match=>({...match,penalties:publishedByMatch.get(match.id)?.protocol.penalties||[]})) as any,t.rules).map(row=>({...row,logoUrl:teams.find(team=>team.id===row.teamId)?.logoUrl??null}));
     }
     const stats=this.statistics(revisions,visibleMatches,allPlayers,allTournaments);
     const players=allPlayers.filter(p=>!actor||['superuser','community_admin'].includes(actor.role)||scopedRegs.some(r=>r.playerId===p.id)).map(p=>actor?{...p,name:name(p)}:{id:p.id,firstName:p.firstName,lastName:p.lastName,middleName:p.middleName,name:name(p),position:p.position,qualification:p.qualification,birthYear:p.birthDate.slice(0,4),photoUrl:p.photoUrl});

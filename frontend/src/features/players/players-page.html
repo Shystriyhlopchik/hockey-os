@@ -31,7 +31,15 @@
       >← Статистика игроков</a
     >
     <header class="player-hero">
-      <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" size="profile" />
+      <app-player-card
+        class="profile-card"
+        [player]="player"
+        [featured]="true"
+        [number]="profileRegistration()?.number"
+        [captain]="profileRegistration()?.captain || ''"
+        [tournamentId]="vm.tournament()?.id"
+        [stats]="summary()"
+      />
       <div>
         <span class="eyebrow">{{ vm.positions[player.position] }} · ЧЕБОКСАРСКАЯ ХЛ</span>
         <h1>{{ player.name }}</h1>

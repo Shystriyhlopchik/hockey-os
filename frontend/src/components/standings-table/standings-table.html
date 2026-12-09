@@ -1,32 +1,56 @@
-<div class="table-wrap">
-  <table class="standings" [class.compact]="compact()">
+<div class="table-toolbar">
+  <div class="table-views" role="group" aria-label="Вид турнирной таблицы">
+    <button type="button" [attr.aria-pressed]="view() === 'matrix'" (click)="view.set('matrix')">
+      Шахматка
+    </button>
+    <button type="button" [attr.aria-pressed]="view() === 'summary'" (click)="view.set('summary')">
+      Сводная
+    </button>
+  </div>
+  <span>Регулярный этап · {{ rows().length }} команд</span>
+</div>
+<div
+  class="table-wrap"
+  role="region"
+  tabindex="0"
+  aria-label="Турнирная таблица с горизонтальной прокруткой"
+>
+  <table class="standings" [class.matrix]="view() === 'matrix'">
     <caption class="sr-only">
-      Турнирная таблица
+      Турнирная таблица. Результаты указаны с позиции команды строки.
     </caption>
     <thead>
       <tr>
-        <th scope="col">№</th>
-        <th scope="col">Команда</th>
-        <th scope="col">И</th>
-        @if (!compact()) {
-          <th scope="col">В</th>
-          <th scope="col">Н</th>
-          <th scope="col">П</th>
-          <th scope="col">Шайбы</th>
-          <th scope="col">Разница</th>
+        <th scope="col" class="place-column"><abbr title="Место">№</abbr></th>
+        <th scope="col" class="team-column">Команда</th>
+        @if (view() === 'matrix') {
+          @for (opponent of rows(); track opponent.teamId) {
+            <th scope="col" class="opponent-column">
+              <abbr [title]="opponent.name">{{ opponent.abbreviation || opponent.position }}</abbr>
+            </th>
+          }
         }
-        <th scope="col">О</th>
+        <th scope="col"><abbr title="Сыграно матчей">И</abbr></th>
+        <th scope="col"><abbr title="Победы, включая овертайм и буллиты">В</abbr></th>
+        <th scope="col"><abbr title="Ничьи">Н</abbr></th>
+        <th scope="col"><abbr title="Поражения, включая овертайм и буллиты">П</abbr></th>
+        <th scope="col">Шайбы</th>
+        @if (view() === 'summary') {
+          <th scope="col"><abbr title="Разница шайб">+/−</abbr></th>
+        }
+        <th scope="col"><abbr title="Штрафные минуты по опубликованным протоколам">Штр</abbr></th>
+        <th scope="col" class="points-column"><abbr title="Очки">О</abbr></th>
       </tr>
     </thead>
     <tbody>
-      @for (row of rows(); track row.teamId) {
+      @for (row of displayRows(); track row.teamId) {
         <tr>
-          <td>
+          <td class="place-column">
             <span class="rank" [class.leading]="row.position <= 3">{{ row.position }}</span>
           </td>
-          <td>
+          <th scope="row" class="team-column">
             <app-team-link
-              [team]="row"
+              [team]="row.team"
               [teamId]="row.teamId"
               [badge]="true"
               [tournamentId]="tournamentId()"
@@ -34,20 +58,55 @@
             @if (row.tieNote) {
               <small>{{ row.tieNote }}</small>
             }
-          </td>
+          </th>
+          @if (view() === 'matrix') {
+            @for (cell of row.cells; track cell.opponentId) {
+              <td class="result-cell" [class.diagonal]="cell.diagonal">
+                @if (cell.diagonal) {
+                  <span class="sr-only">Та же команда</span>
+                } @else {
+                  <div class="pair-results">
+                    @for (result of cell.results; track result.matchId) {
+                      <a
+                        [routerLink]="'/matches/' + result.matchId"
+                        [queryParams]="{ tournament: tournamentId() }"
+                        [class.win]="result.outcome === 'win'"
+                        [class.loss]="result.outcome === 'loss'"
+                        [attr.aria-label]="
+                          'Матч № ' +
+                          result.matchId +
+                          ', счёт ' +
+                          result.score +
+                          (result.technical ? ', технический результат' : '')
+                        "
+                      >
+                        {{ result.score }}
+                        @if (result.technical) {
+                          <sup title="Технический результат">Т</sup>
+                        }
+                      </a>
+                    } @empty {
+                      <span class="not-played" aria-label="Нет сыгранных матчей">—</span>
+                    }
+                  </div>
+                }
+              </td>
+            }
+          }
           <td>{{ row.played }}</td>
-          @if (!compact()) {
-            <td>{{ row.wins }}</td>
-            <td>{{ row.draws }}</td>
-            <td>{{ row.losses }}</td>
-            <td>{{ row.goalsFor }} : {{ row.goalsAgainst }}</td>
+          <td>{{ row.wins }}</td>
+          <td>{{ row.draws }}</td>
+          <td>{{ row.losses }}</td>
+          <td class="goals">{{ row.goalsFor }}−{{ row.goalsAgainst }}</td>
+          @if (view() === 'summary') {
             <td>{{ row.difference > 0 ? '+' : '' }}{{ row.difference }}</td>
           }
-          <td class="points">{{ row.points }}</td>
+          <td>{{ row.penaltyMinutes ?? '—' }}</td>
+          <td class="points-column">{{ row.points }}</td>
         </tr>
       } @empty {
         <tr>
-          <td [attr.colspan]="compact() ? 4 : 9" class="empty">
+          <td [attr.colspan]="view() === 'matrix' ? rows().length + 9 : 10" class="empty">
             Таблица появится после добавления команд.
           </td>
         </tr>
@@ -55,3 +114,14 @@
     </tbody>
   </table>
 </div>
+<p class="table-legend">
+  @if (view() === 'matrix') {
+    <span>Счёт — с позиции команды строки. Нажмите, чтобы открыть протокол.</span>
+  }
+  <span>И — игры · В — победы · Н — ничьи · П — поражения · Штр — штрафные минуты · О — очки.</span>
+  @if (view() === 'matrix') {
+    <span
+      >«—» — встреч ещё не было · Т — технический результат, условные шайбы не входят в итог.</span
+    >
+  }
+</p>

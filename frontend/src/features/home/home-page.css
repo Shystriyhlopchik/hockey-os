@@ -274,3 +274,47 @@
     font-size: 12px;
   }
 }
+
+/* A full-width table keeps the head-to-head results readable. */
+.statistics-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.statistics-grid > section {
+  min-width: 0;
+}
+.season-metrics {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.season-metrics > div,
+.season-metrics > div.wide-metric {
+  grid-column: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+}
+.season-metrics b,
+.season-metrics .wide-metric b {
+  font-size: 30px;
+}
+.season-metrics span {
+  font-size: 13px;
+}
+@media (max-width: 1000px) {
+  .season-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .season-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .season-metrics > div.wide-metric {
+    grid-column: 1/-1;
+    flex-direction: row;
+    align-items: center;
+  }
+  .season-metrics > div {
+    padding: 14px 12px;
+  }
+}

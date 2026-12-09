@@ -51,7 +51,7 @@
 <section class="content-section">
   <div class="section-heading">
     <div>
-      <span class="eyebrow">{{ vm.tournament()?.division }} · СЕЗОН 2026 / 2027</span>
+      <span class="eyebrow">{{ vm.tournament()?.division }} · СЕЗОН {{ vm.seasonName() }}</span>
       <h1>{{ vm.tournament()?.name }}</h1>
       <p class="muted">{{ vm.tournament()?.description }}</p>
     </div>
@@ -75,7 +75,12 @@
     </div>
   </div>
   <h2>Регулярный этап</h2>
-  <app-standings-table [tournamentId]="vm.tournament()?.id" [rows]="vm.standings()" />
+  <app-standings-table
+    [tournamentId]="vm.tournament()?.id"
+    [rows]="vm.standings()"
+    [matches]="vm.matches()"
+    [teams]="vm.data().teams"
+  />
   <p class="table-note">
     Победа — {{ vm.tournament()?.rules?.pointsWin }} очка · ничья —
     {{ vm.tournament()?.rules?.pointsDraw }} · поражение — {{ vm.tournament()?.rules?.pointsLoss }}.

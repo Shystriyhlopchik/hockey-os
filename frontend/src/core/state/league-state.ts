@@ -436,11 +436,14 @@ function createLeagueState() {
       ['teams', 'players', 'tournaments'].includes(route()) &&
       requestedTournament(router.url) !== Number(id)
     )
-      void router.navigate([], {
-        queryParams: { tournament: Number(id) },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
+      void router.navigate(
+        route() === 'tournaments' && entityId() ? ['/tournaments', Number(id)] : [],
+        {
+          queryParams: { tournament: Number(id) },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        },
+      );
     teamFilter.set(0);
   }
   function seasonNameFor(id: number) {

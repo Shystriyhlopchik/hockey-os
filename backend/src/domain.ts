@@ -101,8 +101,8 @@ function validateSheet(p:Protocol,match:MatchInput,rules:Rules,allowed:Map<numbe
 
 export interface Result { homeScore: number; awayScore: number; periodScores: {home: number; away: number; label: string}[]; resolution: Protocol['resolution']; winnerId: number | null; }
 export interface MatchInput { homeTeamId: number; awayTeamId: number; stage: string; }
-export interface TableMatch extends MatchInput { homeScore: number | null; awayScore: number | null; resolution: string | null; status: string; }
-export interface Standing { teamId: number; name: string; color: string; abbreviation: string; played: number; wins: number; overtimeWins: number; shootoutWins:number; draws: number; losses: number; overtimeLosses: number; goalsFor: number; goalsAgainst: number; difference: number; points: number; form: string[]; position: number; tieNote: string; averageAge: number; }
+export interface TableMatch extends MatchInput { penalties?: {teamId:number;minutes:number}[]; homeScore: number | null; awayScore: number | null; resolution: string | null; status: string; }
+export interface Standing { penaltyMinutes:number; teamId: number; name: string; color: string; abbreviation: string; played: number; wins: number; overtimeWins: number; shootoutWins:number; draws: number; losses: number; overtimeLosses: number; goalsFor: number; goalsAgainst: number; difference: number; points: number; form: string[]; position: number; tieNote: string; averageAge: number; }
 export class DomainError extends Error {}
 function ensure(value: unknown, message: string): asserts value { if (!value) throw new DomainError(message); }
 export function ageOn(birth: string, date: string): number {
@@ -334,13 +334,13 @@ export function chronologicalProtocolGoals<T extends Pick<Goal,'period'|'time'>>
   return [...goals].sort((a,b)=>a.period-b.period||seconds(a.time)-seconds(b.time));
 }
 export function calculateStandings(teams: {id:number;name:string;color:string;abbreviation:string;averageAge?:number}[], matches: TableMatch[], rules: Rules): Standing[] {
-  const rows=new Map<number,Standing>(teams.map(t=>[t.id,{teamId:t.id,name:t.name,color:t.color,abbreviation:t.abbreviation,played:0,wins:0,overtimeWins:0,shootoutWins:0,draws:0,losses:0,overtimeLosses:0,goalsFor:0,goalsAgainst:0,difference:0,points:0,form:[],position:0,tieNote:'',averageAge:t.averageAge||0}]));
+  const rows=new Map<number,Standing>(teams.map(t=>[t.id,{penaltyMinutes:0,teamId:t.id,name:t.name,color:t.color,abbreviation:t.abbreviation,played:0,wins:0,overtimeWins:0,shootoutWins:0,draws:0,losses:0,overtimeLosses:0,goalsFor:0,goalsAgainst:0,difference:0,points:0,form:[],position:0,tieNote:'',averageAge:t.averageAge||0}]));
   const completed=matches.filter(m=>m.status==='completed'&&m.stage==='regular'&&m.homeScore!==null&&m.awayScore!==null);
   for(const m of completed) for(const home of [true,false]) {
     const r=rows.get(home?m.homeTeamId:m.awayTeamId); if(!r)continue;
     const own=(home?m.homeScore:m.awayScore)!,other=(home?m.awayScore:m.homeScore)!; const ot=['overtime','shootout'].includes(m.resolution||'');
     r.played++;
-    if(m.resolution!=='technical'){r.goalsFor+=own;r.goalsAgainst+=other;}
+    if(m.resolution!=='technical'){r.goalsFor+=own;r.goalsAgainst+=other;r.penaltyMinutes+=(m.penalties||[]).filter(p=>p.teamId===r.teamId).reduce((sum,p)=>sum+p.minutes,0);}
     r.difference=r.goalsFor-r.goalsAgainst;
     if(own>other){r.wins++;if(m.resolution==='overtime')r.overtimeWins++;if(m.resolution==='shootout')r.shootoutWins++;r.points+=rules.pointsWin;r.form.push('W');}
     else if(own===other){r.draws++;r.points+=rules.pointsDraw;r.form.push('D');}

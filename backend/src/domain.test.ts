@@ -235,3 +235,13 @@ test('MVP участвует в проверке ссылок при удале�
   assert.deepEqual(protocolPlayerIds(p),[777]);
   assert.ok(playerProtocolNeedles(777).includes('{"bestPlayerId":777}'));
 });
+
+test('Штрафные минуты таблицы учитывают только сыгранную регулярку, включая командные штрафы',()=>{
+  const teams=[{id:1,name:'А',color:'#123',abbreviation:'А'},{id:2,name:'Б',color:'#456',abbreviation:'Б'}];
+  const played={homeTeamId:1,awayTeamId:2,homeScore:2,awayScore:1,stage:'regular',status:'completed',resolution:'regulation',penalties:[{teamId:1,minutes:2},{teamId:1,minutes:4},{teamId:2,minutes:5}]};
+  const matches=[played,{...played,stage:'final'},{...played,status:'scheduled'},{...played,status:'cancelled'},{...played,resolution:'technical'}];
+  const table=calculateStandings(teams,matches,rules);
+  assert.equal(table.find(row=>row.teamId===1)!.penaltyMinutes,6);
+  assert.equal(table.find(row=>row.teamId===2)!.penaltyMinutes,5);
+  assert.equal(calculateStandings(teams,[],rules)[0].penaltyMinutes,0);
+});
