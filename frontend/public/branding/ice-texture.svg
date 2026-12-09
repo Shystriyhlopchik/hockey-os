@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <defs>
+    <radialGradient id="ice"><stop stop-color="#f3fafc"/><stop offset="1" stop-color="#c4d6e0"/></radialGradient>
+    <pattern id="marks" width="280" height="240" patternTransform="rotate(-22)" patternUnits="userSpaceOnUse">
+      <path d="M-30 20Q120 9 310 36M-20 24Q150 15 300 40M50 75Q170 85 290 68M-60 168Q100 112 310 138M-20 174Q120 122 285 146M75 202L280 190" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.1"/>
+      <path d="M-10 30Q150 13 300 43M25 93L230 66M-20 178Q170 124 300 150M-50 214L135 193" fill="none" stroke="#879fac" stroke-opacity=".18" stroke-width=".7"/>
+    </pattern>
+  </defs>
+  <path fill="url(#ice)" d="M0 0h1200v1200H0z"/>
+  <path fill="url(#marks)" d="M0 0h1200v1200H0z"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2">
+    <path d="M-100 400Q420 20 1300 220M-100 409Q420 29 1300 229M-100 418Q420 38 1300 238M-100 427Q420 47 1300 247"/>
+    <path d="M-100 1050Q500 480 1300 720M-100 1060Q500 490 1300 730M-100 1070Q500 500 1300 740"/>
+  </g>
+</svg>
