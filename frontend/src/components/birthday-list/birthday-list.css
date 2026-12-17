@@ -1,0 +1,32 @@
+section {
+  margin: 46px 0;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 14px;
+}
+article {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(112deg, #30242b, #1d2228 65%);
+}
+article div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #bdc6d1;
+}
+a {
+  font:
+    500 20px Oswald,
+    sans-serif;
+  color: white;
+  overflow-wrap: anywhere;
+}
+a:hover {
+  color: var(--accent);
+}

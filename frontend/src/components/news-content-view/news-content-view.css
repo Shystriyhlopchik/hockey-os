@@ -1,0 +1,148 @@
+:host {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+p,
+h2,
+figure,
+.article-links,
+blockquote,
+.sport-table-wrap,
+ul,
+.article-block-gallery {
+  margin: 24px 0;
+}
+p,
+li,
+figcaption {
+  white-space: pre-wrap;
+}
+h2 {
+  font:
+    500 clamp(23px, 3vw, 32px) Oswald,
+    sans-serif;
+  line-height: 1.25;
+}
+figure img,
+iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 740px;
+  object-fit: contain;
+  background: #0e1114;
+  border: 0;
+}
+figcaption,
+cite {
+  display: block;
+  color: #aab4bf;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 8px;
+}
+.article-block-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+.article-block-gallery figure {
+  margin: 0;
+}
+.article-block-gallery img {
+  object-fit: cover;
+  aspect-ratio: 4/3;
+}
+.article-links a,
+blockquote,
+.article-invitation {
+  display: block;
+  border-left: 3px solid var(--accent);
+  background: #21262d;
+  padding: 18px 22px;
+}
+.article-links a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  color: #f5f6fb;
+}
+.article-links b {
+  grid-area: 1/2;
+  color: var(--accent);
+}
+.article-links small {
+  color: #bdc9d6;
+  grid-column: 1/-1;
+}
+blockquote p {
+  margin: 0;
+  font-size: 19px;
+}
+.article-list {
+  padding-left: 22px;
+  list-style: disc;
+}
+li::marker {
+  color: var(--accent);
+}
+.video-placeholder,
+iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+}
+.video-placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(115deg, #231920, #1d2732);
+  border: 1px solid #3b414b;
+  color: white;
+  cursor: pointer;
+}
+.video-placeholder b {
+  font:
+    500 20px Oswald,
+    sans-serif;
+}
+.video-placeholder span {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  padding-left: 3px;
+}
+.sport-table-wrap {
+  overflow: auto;
+  max-width: 100%;
+}
+.sport-table {
+  width: 100%;
+  min-width: 100%;
+  font-size: 15px;
+  text-align: left;
+  border-collapse: collapse;
+}
+.sport-table th {
+  background: #232932;
+  color: white;
+}
+.sport-table td,
+.sport-table th {
+  padding: 12px 16px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: normal;
+  min-width: 85px;
+}
+.sport-table tbody tr:nth-child(even) {
+  background: #20252a;
+}
+.sport-table td:nth-child(2) {
+  font-weight: 700;
+}

@@ -1,0 +1,68 @@
+.directory,
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 15px;
+  margin: 24px 0;
+}
+fieldset {
+  border: 1px solid var(--border);
+  padding: 20px;
+}
+label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+article,
+.game {
+  border: 1px solid var(--border);
+  background: var(--panel, #1b2026);
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+article:hover,
+.game:hover {
+  border-color: var(--accent);
+}
+article a,
+header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+header {
+  margin: 20px 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+strong {
+  font:
+    500 21px Oswald,
+    sans-serif;
+}
+article p,
+small,
+.game span {
+  color: #b4bdc8;
+  font-size: 14px;
+}
+article span {
+  font-size: 12px;
+  color: #ff7089;
+}
+article button,
+form .toolbar {
+  margin-top: 16px;
+}
+.game {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}

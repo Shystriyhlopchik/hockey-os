@@ -1,0 +1,134 @@
+@if (blocks().length) {
+  @for (block of blocks(); track $index; let blockIndex = $index) {
+    @switch (block.type) {
+      @case ('text') {
+        <p>{{ block.text }}</p>
+      }
+      @case ('heading') {
+        <h2>{{ block.text }}</h2>
+      }
+      @case ('image') {
+        <figure class="article-media">
+          <a [href]="block.url" target="_blank" rel="noopener noreferrer">
+            <img
+              referrerpolicy="no-referrer"
+              [src]="block.url"
+              [alt]="block.alt"
+              width="1200"
+              height="800"
+              loading="lazy"
+            />
+          </a>
+          @if (block.caption) {
+            <figcaption>{{ block.caption }}</figcaption>
+          }
+        </figure>
+      }
+      @case ('gallery') {
+        <div class="article-block-gallery">
+          @for (image of block.images; track $index) {
+            <figure>
+              <a [href]="image.url" target="_blank" rel="noopener noreferrer">
+                <img
+                  referrerpolicy="no-referrer"
+                  [src]="image.url"
+                  [alt]="image.alt"
+                  width="800"
+                  height="600"
+                  loading="lazy"
+                />
+              </a>
+              @if (image.caption) {
+                <figcaption>{{ image.caption }}</figcaption>
+              }
+            </figure>
+          }
+        </div>
+      }
+      @case ('video') {
+        <figure class="article-video">
+          @if (players().get(blockIndex); as safeVideoUrl) {
+            <iframe
+              referrerpolicy="no-referrer"
+              [src]="safeVideoUrl"
+              title="Видео ВКонтакте"
+              loading="lazy"
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          } @else {
+            <button
+              type="button"
+              class="video-placeholder"
+              (click)="loadVideo(blockIndex, block.url)"
+            >
+              <span aria-hidden="true">▶</span>
+              <b>Смотреть видео ВКонтакте</b>
+              <small>Плеер загрузится после нажатия</small>
+            </button>
+          }
+          @if (block.caption) {
+            <figcaption>{{ block.caption }}</figcaption>
+          }
+        </figure>
+      }
+      @case ('list') {
+        @if (columns(block); as header) {
+          <div
+            class="sport-table-wrap"
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="header.join(', ')"
+          >
+            <table class="sport-table">
+              <thead>
+                <tr>
+                  @for (label of header; track $index) {
+                    <th scope="col">{{ label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of block.items; track $index) {
+                  <tr>
+                    @for (cell of line.split('|'); track $index) {
+                      <td>{{ cell.trim() }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <ul class="article-list">
+            @for (listItem of block.items; track $index) {
+              <li>{{ listItem }}</li>
+            }
+          </ul>
+        }
+      }
+      @case ('quote') {
+        <blockquote class="article-quote">
+          <p>{{ block.text }}</p>
+          @if (block.author) {
+            <cite>{{ block.author }}</cite>
+          }
+        </blockquote>
+      }
+      @case ('link') {
+        <div class="article-links">
+          <a [href]="block.url" target="_blank" rel="noopener noreferrer">
+            <span>{{ block.label }}</span>
+            @if (block.description) {
+              <small>{{ block.description }}</small>
+            }
+            <b aria-hidden="true">↗</b>
+          </a>
+        </div>
+      }
+    }
+  }
+}
+@if (invitation()) {
+  <p class="article-invitation">{{ invitation() }}</p>
+}

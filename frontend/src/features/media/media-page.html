@@ -1,0 +1,195 @@
+<section #top [class.content-section]="!vm.isOffice()">
+  @if (vm.isOffice() && !vm.canGlobal()) {
+    <p>Публиковать материалы могут администратор сообщества и суперпользователь.</p>
+  } @else {
+    @if (!vm.isOffice()) {
+      <span class="eyebrow">Чебоксарская хоккейная лига</span>
+      <h1>Медиа</h1>
+    }
+    <nav class="tabs" aria-label="Разделы медиа">
+      <button
+        [class.active]="!video()"
+        [attr.aria-pressed]="!video()"
+        [disabled]="!!form()"
+        (click)="query.set({ kind: 'photo', page: 1 })"
+      >
+        Фото
+      </button>
+      <button
+        [class.active]="video()"
+        [attr.aria-pressed]="video()"
+        [disabled]="!!form()"
+        (click)="query.set({ kind: 'video', page: 1 })"
+      >
+        Видео
+      </button>
+    </nav>
+    @if (vm.isOffice()) {
+      @if (form(); as item) {
+        <form class="panel" (ngSubmit)="save(item)">
+          <label
+            >Название<input
+              name="title"
+              [ngModel]="item.title"
+              (ngModelChange)="patch({ title: $event })"
+              maxlength="160"
+              required
+          /></label>
+          @if (video()) {
+            <label
+              >Ссылка на видео<input
+                type="url"
+                name="videoUrl"
+                [ngModel]="item.videoUrl"
+                (ngModelChange)="patch({ videoUrl: $event })"
+                maxlength="2048"
+                placeholder="https://vkvideo.ru/…"
+                required
+            /></label>
+            <span class="muted">VK Видео, YouTube, Rutube, ОК, Twitch или Vimeo</span>
+          }
+          <app-image-editor
+            [kind]="video() ? 'cover' : 'gallery'"
+            [imageUrl]="draft.url()"
+            [disabled]="vm.busy()"
+            (fileSelected)="draft.choose($event); vm.dirty.set(vm.dirty() || draft.changed())"
+            (removed)="draft.remove(); vm.dirty.set(true)"
+          />
+          <div class="actions">
+            <button
+              class="btn primary"
+              [disabled]="
+                vm.busy() || !item.title.trim() || (video() ? !item.videoUrl.trim() : !draft.url())
+              "
+            >
+              Сохранить и опубликовать
+            </button>
+            <button type="button" class="btn secondary" (click)="close()" [disabled]="vm.busy()">
+              Отмена
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button class="btn primary" (click)="edit(); top.scrollIntoView()">
+          + {{ video() ? 'Добавить видео' : 'Добавить фото' }}
+        </button>
+      }
+    }
+    @if (!form()) {
+      @if (video() && !vm.isOffice() && broadcasts().length && query().page === 1) {
+        <h2>Трансляции и записи</h2>
+        <div class="grid">
+          @for (match of broadcasts(); track match.id) {
+            <a class="stream" [routerLink]="['/matches', match.id]">
+              <span class="eyebrow"
+                >▶ {{ match.status === 'completed' ? 'Запись' : 'Трансляция' }} · №{{
+                  match.id
+                }}</span
+              >
+              <strong
+                >{{ vm.teamName(match.homeTeamId) }} —
+                {{ vm.teamName(match.awayTeamId) }} ↗</strong
+              >
+              <small
+                >{{ vm.tournamentName(match.tournamentId) }}
+                @if (match.startsAt) {
+                  · {{ vm.date(match.startsAt) }}
+                }
+              </small>
+            </a>
+          }
+        </div>
+      }
+      @if (result(); as data) {
+        @if (data.error) {
+          <p role="alert">{{ data.error }}</p>
+        } @else {
+          @if (video() && data.total) {
+            <h2>Видеотека</h2>
+          }
+          <div class="grid">
+            @for (item of data.items; track item.id; let i = $index) {
+              <article>
+                @if (item.kind === 'photo') {
+                  <button class="card" (click)="index.set(i); viewer.showModal()">
+                    <img [src]="item.photoUrl" loading="lazy" alt="" /><strong>{{
+                      item.title
+                    }}</strong>
+                  </button>
+                } @else {
+                  <a class="card" [href]="item.videoUrl" target="_blank" rel="noopener noreferrer">
+                    <div class="video">
+                      @if (item.photoUrl) {
+                        <img [src]="item.photoUrl" loading="lazy" alt="" />
+                      }
+                      <b aria-hidden="true">▶</b>
+                    </div>
+                    <strong>{{ item.title }} ↗</strong>
+                  </a>
+                }
+                @if (vm.isOffice()) {
+                  <div class="actions">
+                    <button
+                      class="btn compact secondary"
+                      (click)="edit(item); top.scrollIntoView()"
+                    >
+                      Изменить
+                    </button>
+                    <button
+                      class="text-button danger"
+                      [disabled]="vm.busy()"
+                      (click)="remove(item)"
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                }
+              </article>
+            } @empty {
+              @if (!video() || !broadcasts().length || vm.isOffice()) {
+                <p class="muted">
+                  {{ video() ? 'Видео пока нет.' : 'Фотографии пока не опубликованы.' }}
+                </p>
+              }
+            }
+          </div>
+          <app-news-pagination
+            label="Страницы медиатеки"
+            [page]="data.page"
+            [total]="data.total"
+            [limit]="data.limit"
+            (pageChange)="query.set({ kind: query().kind, page: $event }); top.scrollIntoView()"
+          />
+        }
+      } @else {
+        <p role="status">Загружаем материалы…</p>
+      }
+    }
+  }
+</section>
+<dialog
+  #viewer
+  aria-label="Просмотр фотографии"
+  (keydown.arrowleft)="step(-1)"
+  (keydown.arrowright)="step(1)"
+>
+  @if (items().at(index()); as item) {
+    @if (item.kind === 'photo' && viewer.open) {
+      <img [src]="item.photoUrl" [alt]="item.title" />
+      <div class="actions">
+        @if (items().length > 1) {
+          <button class="btn secondary" aria-label="Предыдущая фотография" (click)="step(-1)">
+            ←
+          </button>
+        }
+        <strong>{{ item.title }}</strong>
+        @if (items().length > 1) {
+          <button class="btn secondary" aria-label="Следующая фотография" (click)="step(1)">
+            →
+          </button>
+        }
+        <button class="btn secondary" (click)="viewer.close()">Закрыть</button>
+      </div>
+    }
+  }
+</dialog>

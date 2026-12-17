@@ -1,0 +1,118 @@
+<section #editor [class.content-section]="!vm.isOffice()">
+  @if (vm.entityId()) {
+    <a class="back-link" routerLink="/officials">← Все судьи</a>
+    @if (profile(); as person) {
+      <header class="panel">
+        <app-player-avatar [name]="person.name" size="lg" />
+        <div>
+          <span class="eyebrow">Судейская бригада</span>
+          <h1>{{ person.name }}</h1>
+          <p>{{ positions(person.roles) }}</p>
+        </div>
+      </header>
+      <h2>Матчи · {{ matches().length }}</h2>
+      @for (game of matches(); track game.match.id) {
+        <a
+          class="game"
+          [routerLink]="['/matches', game.match.id]"
+          [queryParams]="{ tournament: game.match.tournamentId }"
+        >
+          <small
+            >{{ vm.date(game.match.startsAt) }} ·
+            {{ vm.tournamentName(game.match.tournamentId) }}</small
+          >
+          <strong
+            >{{ vm.teamName(game.match.homeTeamId) }} {{ game.match.homeScore }} :
+            {{ game.match.awayScore }} {{ vm.teamName(game.match.awayTeamId) }} ↗</strong
+          >
+          <span>{{ game.roles }}</span>
+        </a>
+      } @empty {
+        <p class="muted">Пока нет опубликованных протоколов с участием судьи.</p>
+      }
+    } @else {
+      <h1>Профиль не найден</h1>
+    }
+  } @else {
+    @if (vm.isOffice()) {
+      @if (editing() !== null) {
+        <form class="panel" (ngSubmit)="save()">
+          <h2>{{ editing() ? 'Настройки профиля' : 'Новый профиль' }}</h2>
+          <label
+            >Фамилия и имя<input
+              name="name"
+              [ngModel]="name()"
+              (ngModelChange)="name.set($event)"
+              required
+              [readonly]="!!editing()"
+              maxlength="200"
+          /></label>
+          <fieldset>
+            <legend>Должности</legend>
+            @for (role of roles; track role[0]) {
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="selected().includes(role[0])"
+                  (change)="toggle(role[0])"
+                />{{ role[1] }}</label
+              >
+            }
+          </fieldset>
+          @if (editing()) {
+            <label
+              ><input
+                type="checkbox"
+                [checked]="active()"
+                (change)="active.set(!active())"
+              />Предлагать в новых протоколах</label
+            >
+          }
+          <div class="toolbar">
+            <button
+              class="btn primary"
+              [disabled]="vm.busy() || !name().trim() || !selected().length"
+            >
+              Сохранить
+            </button>
+            <button type="button" class="btn secondary" (click)="editing.set(null)">Отмена</button>
+          </div>
+        </form>
+      } @else {
+        <button
+          class="btn primary"
+          (click)="edit()"
+          [disabled]="!vm.canGlobal() && !vm.tournament()"
+        >
+          + Добавить судью
+        </button>
+      }
+    } @else {
+      <span class="eyebrow">Чебоксарская хоккейная лига</span>
+      <h1>Судейская бригада</h1>
+    }
+    <div class="directory">
+      @for (person of people(); track person.id) {
+        <article>
+          <a [routerLink]="['/officials', person.id]">
+            <app-player-avatar [name]="person.name" size="md" />
+            <div>
+              <strong>{{ person.name }}</strong>
+              <p>{{ positions(person.roles) }}</p>
+              <span
+                >{{ person.active ? 'Матчи · ' + person.games.length : 'В архиве' }}&nbsp;↗</span
+              >
+            </div>
+          </a>
+          @if (vm.isOffice() && vm.canGlobal() && editing() === null) {
+            <button class="btn secondary compact" (click)="edit(person); editor.scrollIntoView()">
+              Изменить
+            </button>
+          }
+        </article>
+      } @empty {
+        <p>Список пока пуст.</p>
+      }
+    </div>
+  }
+</section>

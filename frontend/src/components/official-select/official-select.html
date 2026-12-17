@@ -1,0 +1,47 @@
+<label
+  >{{ label() }}
+  <select [ngModel]="value()" (ngModelChange)="valueChange.emit($event)">
+    <option value="">Не указан</option>
+    @if (options().legacy) {
+      <option [value]="value()">{{ value() }} · из протокола</option>
+    }
+    @for (person of options().recommended; track person.id) {
+      <option [value]="person.name">{{ person.name }}</option>
+    }
+    @if (options().others.length) {
+      <optgroup label="Другие сотрудники">
+        @for (person of options().others; track person.id) {
+          <option [value]="person.name">{{ person.name }}</option>
+        }
+      </optgroup>
+    }
+  </select>
+</label>
+<button
+  type="button"
+  class="btn secondary compact"
+  (click)="adding.set(!adding())"
+  [attr.aria-expanded]="adding()"
+  [attr.aria-label]="'Создать профиль · ' + label()"
+>
+  {{ adding() ? '×' : '+' }}
+</button>
+@if (adding()) {
+  <div>
+    <input
+      aria-label="Фамилия и имя"
+      placeholder="Фамилия и имя"
+      maxlength="200"
+      [ngModel]="name()"
+      (ngModelChange)="name.set($event)"
+    />
+    <button
+      type="button"
+      class="btn primary compact"
+      (click)="create()"
+      [disabled]="vm.busy() || !name().trim()"
+    >
+      Добавить и выбрать
+    </button>
+  </div>
+}

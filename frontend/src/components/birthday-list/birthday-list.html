@@ -1,0 +1,26 @@
+@if (players().length) {
+  <section aria-labelledby="birthdays">
+    <app-section-heading
+      headingId="birthdays"
+      title="С днём рождения!"
+      eyebrow="СЕГОДНЯ ПОЗДРАВЛЯЕМ"
+    />
+    <div class="list">
+      @for (row of players(); track row.player.id) {
+        <article>
+          <app-player-avatar [name]="row.player.name" [photoUrl]="row.player.photoUrl" size="md" />
+          <div>
+            <a
+              [routerLink]="['/players', row.player.id]"
+              [queryParams]="{ tournament: row.teams.at(0)?.tournamentId }"
+              >{{ row.player.lastName }} {{ row.player.firstName }}</a
+            >
+            @for (team of row.teams; track team.id) {
+              <app-team-link [team]="vm.teamById(team.teamId)" [tournamentId]="team.tournamentId" />
+            }
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+}
