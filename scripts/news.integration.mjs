@@ -426,6 +426,8 @@ try {
   assert.equal(latest.items.length, 6);
   assert.ok(latest.items.every((n) => n.publishedAt));
   ok("Главная получает шесть последних опубликованных новостей с обложками");
+  const {checkNewsEditor}=await import("./news-editor.integration.mjs");
+  await checkNewsEditor({api,cover,ok,uploaded,oldArticle,sharp:require("sharp")});
   console.log(`News integration: ${passed} checks passed.`);
   if (process.env.NEWS_TEST_PREVIEW === "true") {
     await mkdir(resolve(root, "tmp"), { recursive: true });

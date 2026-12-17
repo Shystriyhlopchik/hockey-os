@@ -4,7 +4,13 @@
     @for (person of crew(); track person.key) {
       <div>
         <dt>{{ person.role }}</dt>
-        <dd>{{ person.name }}</dd>
+        <dd>
+          @if (person.id) {
+            <a [routerLink]="['/officials', person.id]">{{ person.name }}</a>
+          } @else {
+            {{ person.name }}
+          }
+        </dd>
       </div>
     } @empty {
       <p class="muted">Сведения о судейской бригаде не заполнены.</p>

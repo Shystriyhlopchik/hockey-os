@@ -57,12 +57,12 @@
           <option value="shootout">Серия бросков</option>
           <option value="technical">Технический результат</option>
         </select></label
-      ><label
-        >Главный судья<input
-          [ngModel]="vm.protocol().referee"
-          (ngModelChange)="vm.patchProtocol(['referee'], $event)"
-          placeholder="Фамилия и имя" /></label
-      ><label
+      ><app-official-select
+        position="referee"
+        label="Главный судья"
+        [value]="vm.protocol().referee"
+        (valueChange)="vm.patchProtocol(['referee'], $event)"
+      /><label
         >Зрители<input
           type="number"
           min="0"
@@ -286,26 +286,24 @@
           <span class="eyebrow">БРИГАДА СУДЕЙ</span>
           <h2>Судьи и обслуживающий персонал</h2>
           <p>
-            Перенесите фамилии из бумажного протокола. Незаполненные должности можно оставить
-            пустыми.
+            Выберите сотрудников из справочника. Чтобы создать профиль, нажмите «+» у нужной
+            должности. Остальные поля можно оставить пустыми.
           </p>
         </div>
         <div class="sheet-form-grid">
-          <label
-            >Главный судья<input
-              [ngModel]="vm.protocol().referee"
-              (ngModelChange)="vm.patchProtocol(['referee'], $event)"
-              maxlength="200"
-          /></label>
+          <app-official-select
+            position="referee"
+            label="Главный судья"
+            [value]="vm.protocol().referee"
+            (valueChange)="vm.patchProtocol(['referee'], $event)"
+          />
           @for (field of vm.officialFields; track field[0]) {
-            <label
-              >{{ field[1]
-              }}<input
-                [ngModel]="vm.protocol().sheet.officials[field[0]]"
-                (ngModelChange)="vm.patchProtocol(['sheet', 'officials', field[0]], $event)"
-                maxlength="200"
-                placeholder="Фамилия и инициалы"
-            /></label>
+            <app-official-select
+              [position]="field[0]"
+              [label]="field[1]"
+              [value]="vm.protocol().sheet.officials[field[0]]"
+              (valueChange)="vm.patchProtocol(['sheet', 'officials', field[0]], $event)"
+            />
           }
         </div>
       </section>

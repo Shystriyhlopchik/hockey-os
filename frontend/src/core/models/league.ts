@@ -14,6 +14,7 @@ export interface LeagueMatch {
   homeTeamId: number | null;
   awayTeamId: number | null;
   startsAt: string | null;
+  broadcastUrl?: string;
   scheduleConfirmed: boolean;
   scheduleVersion: number;
   scheduleChangedAt: string | null;
@@ -67,6 +68,8 @@ export interface PlayerStat {
   goalieUntrackedGames?: number;
 }
 export interface NewsSummary {
+  scheduled?: boolean;
+  featuredOrder?: number | null;
   id: number;
   title: string;
   category: string;
@@ -80,6 +83,7 @@ export interface NewsSummary {
   slugLocked?: boolean;
 }
 export interface NewsItem extends NewsSummary {
+  content?: import('../../../../shared/news-blocks.js').StoryContent | null;
   body: string;
 }
 export interface NewsPageResult {
@@ -94,12 +98,23 @@ export interface Actor {
   displayName: string;
   role: 'superuser' | 'community_admin' | 'tournament_admin' | 'secretary';
 }
+export interface LeagueOfficial {
+  id: number;
+  name: string;
+  active: boolean;
+  roles: string[];
+  games: { matchId: number; roles: string[] }[];
+}
 export interface LeagueSnapshot {
+  officials: LeagueOfficial[];
+  birthdayIds: number[];
   community: {
     name: string;
     shortName: string;
     city: string;
     email: string;
+    vkUrl: string;
+    maxUrl: string;
     description: string;
   };
   seasons: {

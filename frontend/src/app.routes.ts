@@ -1,5 +1,7 @@
-import { Routes } from '@angular/router';
+import { CanDeactivateFn, Routes } from '@angular/router';
 import { confirmUnsavedChanges } from './core/routing/unsaved-changes';
+const leaveEditor: CanDeactivateFn<{ canLeave: () => Promise<boolean> }> = (editor) =>
+  editor.canLeave();
 export const routes: Routes = [
   {
     path: '',
@@ -41,6 +43,18 @@ export const routes: Routes = [
     path: 'players/:id',
     loadComponent: () =>
       import('./features/players/players-page').then((module) => module.PlayersPage),
+  },
+  {
+    path: 'officials',
+    loadComponent: () => import('./features/officials/officials-page').then((m) => m.OfficialsPage),
+  },
+  {
+    path: 'officials/:id',
+    loadComponent: () => import('./features/officials/officials-page').then((m) => m.OfficialsPage),
+  },
+  {
+    path: 'media',
+    loadComponent: () => import('./features/media/media-page').then((m) => m.MediaPage),
   },
   {
     path: 'news',
@@ -92,6 +106,15 @@ export const routes: Routes = [
           import('./features/office/office-users').then((module) => module.OfficeUsers),
       },
       {
+        path: 'officials',
+        loadComponent: () =>
+          import('./features/officials/officials-page').then((m) => m.OfficialsPage),
+      },
+      {
+        path: 'media',
+        loadComponent: () => import('./features/media/media-page').then((m) => m.MediaPage),
+      },
+      {
         path: 'news/new',
         loadComponent: () =>
           import('./features/news/news-editor').then((module) => module.NewsEditor),
@@ -122,7 +145,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/protocol/office-protocol').then((module) => module.OfficeProtocol),
       },
-    ].map((route) => ({ ...route, canDeactivate: [confirmUnsavedChanges] })),
+    ].map((route) => ({
+      ...route,
+      canDeactivate: route.path.startsWith('news/') ? [leaveEditor] : [confirmUnsavedChanges],
+    })),
   },
   {
     path: '**',

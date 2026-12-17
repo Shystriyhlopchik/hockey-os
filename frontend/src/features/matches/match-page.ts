@@ -12,6 +12,9 @@ import { LEAGUE_STATE } from '../../core/state/league-state';
   selector: 'app-match-page',
   standalone: true,
   imports: [ScheduleStatus, RouterLink, PlayerLink, OfficialCrew, TeamLink],
+  styles: [
+    '.watch{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:20px;gap:12px;background:linear-gradient(110deg,#35212b,#191f26);border-left:3px solid var(--accent);margin:18px 0;font:500 22px Oswald,sans-serif}@media print{.watch{display:none}}',
+  ],
   templateUrl: './match-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

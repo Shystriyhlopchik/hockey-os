@@ -3,6 +3,9 @@
     <b>{{ showSchedule() ? date(match().startsAt) : 'Дата уточняется' }}</b
     ><span>{{ tournamentName() }} · Тур {{ match().round }}</span>
     <app-schedule-status [match]="match()" />
+    @if (match().broadcastUrl) {
+      <small>▶ {{ match().status === 'completed' ? 'Запись' : 'Трансляция' }}</small>
+    }
   </div>
   <div class="teams">
     <span class="home"

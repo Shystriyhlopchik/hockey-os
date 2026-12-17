@@ -2,6 +2,8 @@ import {Entity,PrimaryGeneratedColumn,Column,CreateDateColumn,UpdateDateColumn,I
 import type {Role,Position,Qualification,Rules,Protocol,Result} from './domain';
 export class Base { @PrimaryGeneratedColumn() id:number; @CreateDateColumn({type:'timestamptz'}) createdAt:Date; @UpdateDateColumn({type:'timestamptz'}) updatedAt:Date; }
 @Entity('communities') export class Community extends Base {
+  @Column({default:'https://vk.ru/chhl_ru'}) vkUrl:string;
+  @Column({default:'https://max.ru/join/Xe8SxaQDGl9PQ28R4kfGDpwxu_EPeH87g1r4kJUFo9w'}) maxUrl:string;
   @Column({unique:true,default:true}) singleton:boolean;
   @Column() name:string; @Column() shortName:string; @Column() city:string;
   @Column({type:'text',default:''}) description:string; @Column({default:''}) email:string;
@@ -51,6 +53,7 @@ export class Base { @PrimaryGeneratedColumn() id:number; @CreateDateColumn({type
 }
 @Entity('matches') export class Match extends Base {
   @Column() tournamentId:number; @Column({type:'int',nullable:true}) homeTeamId:number|null; @Column({type:'int',nullable:true}) awayTeamId:number|null;
+  @Column({default:''}) broadcastUrl:string;
   @Column({default:'regular'}) stage:string; @Column({default:1}) round:number;
   @Column({default:false}) scheduleConfirmed:boolean; @Column({default:0}) scheduleVersion:number;
   @Column({type:'timestamptz',nullable:true}) scheduleChangedAt:Date|null;
@@ -76,6 +79,8 @@ export class Base { @PrimaryGeneratedColumn() id:number; @CreateDateColumn({type
   @Column({type:'jsonb',default:()=>"'{}'"}) details:any;
 }
 @Entity('news') export class News extends Base {
+  @Column({type:'jsonb',nullable:true}) content:import('../../shared/news-blocks.js').StoryContent|null;
+  @Column({type:'int',nullable:true}) featuredOrder:number|null;
   @Column() title:string; @Column({type:'text'}) body:string; @Column({default:'Сообщество'}) category:string;
   @Column({default:false}) published:boolean;
   @Column({type:'varchar',length:200,nullable:true,unique:true}) slug:string|null;
@@ -87,4 +92,16 @@ export class Base { @PrimaryGeneratedColumn() id:number; @CreateDateColumn({type
   @Column({type:'int',nullable:true}) updatedByUserId:number|null;
   @Column({type:'timestamptz',nullable:true}) deletedAt:Date|null;
 }
-export const ENTITIES=[Community,Season,User,Assignment,Team,Player,Tournament,Registration,Series,Match,Revision,Audit,News];
+@Entity('officials') export class Official extends Base {
+  @Column() name:string;
+  @Column({unique:true}) nameKey:string;
+  @Column({type:'jsonb'}) roles:string[];
+  @Column({default:true}) active:boolean;
+}
+@Entity('gallery_items') export class GalleryItem extends Base {
+  @Column() kind:string;
+  @Column() title:string;
+  @Column({type:'varchar',nullable:true}) photoUrl:string|null;
+  @Column({default:''}) videoUrl:string;
+}
+export const ENTITIES=[Official,GalleryItem,Community,Season,User,Assignment,Team,Player,Tournament,Registration,Series,Match,Revision,Audit,News];

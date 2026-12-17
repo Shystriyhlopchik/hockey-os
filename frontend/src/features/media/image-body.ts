@@ -1,4 +1,4 @@
-export type CardImageKind = 'player' | 'team' | 'team-photo';
+export type CardImageKind = 'player' | 'team' | 'team-photo' | 'gallery';
 /** Compose logo and team photograph in one multipart request and one transaction. */
 export function buildImageBody(
   form: Record<string, any> | FormData,

@@ -7,6 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewsPagination {
+  readonly label = input('Страницы новостей');
   readonly page = input.required<number>();
   readonly total = input.required<number>();
   readonly limit = input.required<number>();

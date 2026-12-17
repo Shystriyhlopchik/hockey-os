@@ -54,6 +54,20 @@
         <small>ГОСТИ</small>
       </div>
     </div>
+    @if (vm.detail().match.broadcastUrl; as link) {
+      <div class="watch">
+        <span>{{
+          vm.detail().match.status === 'completed' ? 'Видео матча' : 'Трансляция матча'
+        }}</span>
+        <a class="btn primary" [href]="link" target="_blank" rel="noopener noreferrer"
+          >▶
+          {{
+            vm.detail().match.status === 'completed' ? 'Смотреть запись' : 'Смотреть трансляцию'
+          }}
+          ↗</a
+        >
+      </div>
+    }
     @if (vm.detail().protocol; as p) {
       @if (p.bestPlayerId) {
         <section class="panel" aria-label="Лучший игрок матча">

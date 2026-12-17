@@ -42,7 +42,11 @@ export function createImageDraft(context: {
       ? null
       : preview() ||
         context.form()?.[
-          context.kind === 'team-photo' || context.modal() === 'player' ? 'photoUrl' : 'logoUrl'
+          context.kind === 'gallery' ||
+          context.kind === 'team-photo' ||
+          context.modal() === 'player'
+            ? 'photoUrl'
+            : 'logoUrl'
         ] ||
         null,
   );

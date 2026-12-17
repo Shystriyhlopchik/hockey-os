@@ -35,12 +35,18 @@
         <a routerLink="/office/players" [class.selected]="vm.section() === 'players'"
           >○ <span>Хоккеисты</span></a
         >
+        <a routerLink="/office/officials" [class.selected]="vm.section() === 'officials'"
+          >◎ <span>Судьи</span></a
+        >
         @if (vm.canAdmin()) {
           <a routerLink="/office/tournaments" [class.selected]="vm.section() === 'tournaments'"
             >⚑ <span>Турниры</span></a
           >
         }
         @if (vm.canGlobal()) {
+          <a routerLink="/office/media" [class.selected]="vm.section() === 'media'"
+            >▧ <span>Медиа</span></a
+          >
           <a routerLink="/office/users" [class.selected]="vm.section() === 'users'"
             >⊞ <span>Пользователи</span></a
           ><a routerLink="/office/news" [class.selected]="vm.section() === 'news'"
@@ -65,7 +71,12 @@
           <span class="eyebrow">Кабинет / {{ vm.data().community.city }}</span>
           <h1>{{ vm.title() }}</h1>
         </div>
-        @if (vm.section() !== 'protocol' && vm.section() !== 'news') {
+        @if (
+          vm.section() !== 'protocol' &&
+          vm.section() !== 'news' &&
+          vm.section() !== 'media' &&
+          (vm.section() !== 'officials' || !vm.canGlobal())
+        ) {
           <label class="select-label"
             >Текущий турнир<select
               [ngModel]="vm.tournament()?.id"

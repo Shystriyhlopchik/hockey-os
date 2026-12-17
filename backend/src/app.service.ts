@@ -1,10 +1,12 @@
+import {Official} from './entities';
+import {birthdayIds,externalLink,officialProfiles} from './community/community';
 import {publicSchedule} from './public-schedule';
 import {lockImageChanges} from './media/media-lock';
 import {MediaService} from './media/media.service';
 import type {ImageChange,ImageUpload} from './media/media.service';
 import {goalieSummary} from '../../shared/goalie-statistics.js';
 import {Injectable,BadRequestException,ForbiddenException,NotFoundException,ConflictException} from '@nestjs/common';
-import {DataSource,EntityManager,In,IsNull} from 'typeorm';
+import {DataSource,EntityManager,In,IsNull,LessThanOrEqual} from 'typeorm';
 import {Community,Season,User,Assignment,Team,Player,Tournament,Registration,Series,Match,Revision,Audit,News} from './entities';
 import {Actor,hashPassword} from './security';
 import {createHash} from 'node:crypto';
@@ -32,8 +34,8 @@ const today=()=>new Date().toISOString().slice(0,10);
   }
   async snapshot(actor?:Actor){
     const m=this.db.manager;
-    const [community,seasons,allTournaments,teams,allPlayers,allRegs,matches,series,news]=await Promise.all([
-      m.find(Community),m.find(Season,{order:{startsOn:'DESC'}}),m.find(Tournament,{order:{id:'ASC'}}),m.find(Team,{order:{name:'ASC'}}),m.find(Player,{order:{lastName:'ASC'}}),m.find(Registration,{where:actor?{}:{active:true}}),m.find(Match,{order:{startsAt:'ASC',id:'ASC'}}),m.find(Series,{order:{id:'ASC'}}),m.find(News,{where:{deletedAt:IsNull(),...(!actor?{published:true}:{})},order:{publishedAt:'DESC',id:'DESC'},take:actor?50:6}),
+    const [community,seasons,allTournaments,teams,allPlayers,allRegs,matches,series,news,officials]=await Promise.all([
+      m.find(Community),m.find(Season,{order:{startsOn:'DESC'}}),m.find(Tournament,{order:{id:'ASC'}}),m.find(Team,{order:{name:'ASC'}}),m.find(Player,{order:{lastName:'ASC'}}),m.find(Registration,{where:actor?{}:{active:true}}),m.find(Match,{order:{startsAt:'ASC',id:'ASC'}}),m.find(Series,{order:{id:'ASC'}}),m.find(News,{where:{deletedAt:IsNull(),...(actor&&['superuser','community_admin'].includes(actor.role)?{}:{published:true,publishedAt:LessThanOrEqual(new Date())})},order:{featuredOrder:'ASC',publishedAt:'DESC',id:'DESC'},take:actor?50:6}),m.find(Official,{order:{name:'ASC'}}),
     ]);
     let tournaments=allTournaments.filter(t=>actor||t.status!=='draft');
     if(actor&&!['superuser','community_admin'].includes(actor.role)){
@@ -52,7 +54,10 @@ const today=()=>new Date().toISOString().slice(0,10);
     const players=allPlayers.filter(p=>!actor||['superuser','community_admin'].includes(actor.role)||scopedRegs.some(r=>r.playerId===p.id)).map(p=>actor?{...p,name:name(p)}:{id:p.id,firstName:p.firstName,lastName:p.lastName,middleName:p.middleName,name:name(p),position:p.position,qualification:p.qualification,birthYear:p.birthDate.slice(0,4),photoUrl:p.photoUrl});
     const placements:Record<number,{place:number;teamId:number}[]>={};
     for(const t of tournaments){const final=series.find(s=>s.tournamentId===t.id&&s.round==='final'&&s.winnerId);if(!final)continue;placements[t.id]=[{place:1,teamId:final.winnerId!},{place:2,teamId:(final.winnerId===final.team1Id?final.team2Id:final.team1Id)!}];const losers=series.filter(s=>s.tournamentId===t.id&&s.round==='semi'&&s.winnerId).map(s=>s.winnerId===s.team1Id?s.team2Id!:s.team1Id!);const ranking=t.qualificationSnapshot?.ranking||[];losers.sort((a,b)=>ranking.findIndex((x:any)=>x.teamId===a)-ranking.findIndex((x:any)=>x.teamId===b));if(losers.length)placements[t.id].push({place:3,teamId:losers[0]});}
-    const response:any={community:community[0],demo:process.env.DEMO_SEED==='true',ruleProfiles:{festival:FESTIVAL_RULES,standard:STANDARD_RULES},seasons,tournaments,teams:actor?teams.filter(x=>['superuser','community_admin'].includes(actor.role)||tournaments.some(t=>t.teamIds.includes(x.id))):teams,players,registrations:registrations.map(r=>actor?r:{id:r.id,playerId:r.playerId,teamId:r.teamId,tournamentId:r.tournamentId,number:r.number,captain:r.captain}),matches:actor?visibleMatches:visibleMatches.map(publicSchedule),series:series.filter(s=>ids.has(s.tournamentId)),standings,stats,placements,news:news.map(({authorUserId,updatedByUserId,deletedAt,...item})=>item),serverTime:new Date().toISOString()};
+    const response:any={community:community[0],demo:process.env.DEMO_SEED==='true',ruleProfiles:{festival:FESTIVAL_RULES,standard:STANDARD_RULES},seasons,tournaments,teams:actor?teams.filter(x=>['superuser','community_admin'].includes(actor.role)||tournaments.some(t=>t.teamIds.includes(x.id))):teams,players,registrations:registrations.map(r=>actor?r:{id:r.id,playerId:r.playerId,teamId:r.teamId,tournamentId:r.tournamentId,number:r.number,captain:r.captain}),matches:actor?visibleMatches:visibleMatches.map(publicSchedule),series:series.filter(s=>ids.has(s.tournamentId)),standings,stats,placements,news:news.map(({authorUserId,updatedByUserId,deletedAt,content,...item})=>item),serverTime:new Date().toISOString()};
+    const completed=new Set(visibleMatches.filter(match=>match.status==='completed').map(match=>match.id));
+    response.officials=officialProfiles(officials,revisions.filter(rev=>completed.has(rev.matchId)));
+    response.birthdayIds=birthdayIds(allPlayers,registrations,tournaments);
     if(actor){response.inactiveRegistrations=scopedRegs.filter(r=>!r.active);response.actor=actor;response.users=['superuser','community_admin'].includes(actor.role)?await m.find(User,{order:{id:'ASC'}}):[];response.assignments=['superuser','community_admin'].includes(actor.role)?await m.find(Assignment):[];}
     return response;
   }
@@ -102,7 +107,7 @@ const today=()=>new Date().toISOString().slice(0,10);
         goalsAgainstAverage:goalieTracked&&r.goalieSeconds>0?Math.round(r.knownGoalsAgainst*3600/r.goalieSeconds*100)/100:null};
     }).sort((a,b)=>b.points-a.points||b.goals-a.goals||a.name.localeCompare(b.name,'ru'));
   }
-  async community(actor:Actor,input:any){this.global(actor);const c=(await this.db.manager.find(Community))[0];Object.assign(c,{name:text(input.name),shortName:text(input.shortName,1,20),city:text(input.city),description:text(input.description,0,5000),email:text(input.email,0,200)});await this.db.manager.save(c);await this.audit(actor,'update','community',c.id,null);return c;}
+  async community(actor:Actor,input:any){this.global(actor);const c=(await this.db.manager.find(Community))[0];Object.assign(c,{name:text(input.name),shortName:text(input.shortName,1,20),city:text(input.city),description:text(input.description,0,5000),email:text(input.email,0,200),vkUrl:externalLink(input.vkUrl??c.vkUrl,'vk'),maxUrl:externalLink(input.maxUrl??c.maxUrl,'max')});await this.db.manager.save(c);await this.audit(actor,'update','community',c.id,null);return c;}
   async tournament(actor:Actor,input:any,id?:number){
     if(id)await this.scope(actor,id,true);else this.global(actor);
     const rules=ruleCheck(()=>validateRules(input.rules));

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Actor } from '../../core/models/league';
+import { Actor, LeagueSnapshot } from '../../core/models/league';
 @Component({
   selector: 'app-site-header',
   standalone: true,
@@ -10,6 +10,7 @@ import { Actor } from '../../core/models/league';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SiteHeader {
+  readonly community = input.required<LeagueSnapshot['community']>();
   readonly actor = input<Actor | null>(null);
   readonly season = input('2026 / 2027');
   readonly login = output<void>();
@@ -20,6 +21,8 @@ export class SiteHeader {
     { path: '/tournaments', label: 'Турниры' },
     { path: '/teams', label: 'Команды' },
     { path: '/players', label: 'Статистика' },
+    { path: '/officials', label: 'Судьи' },
+    { path: '/media', label: 'Медиа' },
     { path: '/news', label: 'Новости' },
   ];
 }

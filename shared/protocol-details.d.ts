@@ -13,4 +13,5 @@ export function penaltyTimingMode(penalty: PenaltyTiming): 'start' | 'separate';
 export function penaltyStart(penalty: PenaltyTiming): string;
 export function penaltyStartPatch(penalty: PenaltyTiming, start: string): Partial<PenaltyTiming>;
 export function penaltyModePatch(penalty: PenaltyTiming, separate: boolean): Partial<PenaltyTiming>;
+export function officialKey(name: string): string;
 export function officialCrew(protocol: {referee?: string; sheet?: {officials?: Record<string,string>}}): {key: string; role: string; name: string}[];

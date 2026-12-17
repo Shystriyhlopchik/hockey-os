@@ -11,6 +11,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, startWith, switchMap, Observable } from 'rxjs';
 import { createNewsApi } from './news-api';
+import { NewsContentView } from '../../components/news-content-view/news-content-view';
+import { LEAGUE_STATE } from '../../core/state/league-state';
 import { NewsCard } from '../../components/news-card/news-card';
 import { NewsPagination } from '../../components/news-pagination/news-pagination';
 import type { NewsItem, NewsPageResult } from '../../core/models/league';
@@ -24,7 +26,7 @@ interface PageState {
 @Component({
   selector: 'app-news-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, NewsCard, NewsPagination],
+  imports: [RouterLink, DatePipe, NewsCard, NewsPagination, NewsContentView],
   templateUrl: './news-page.html',
   styleUrl: './news-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +62,10 @@ export class NewsPage {
         );
       }),
     ),
+  );
+  protected readonly vm = inject(LEAGUE_STATE);
+  protected readonly linkedMatch = computed(() =>
+    this.vm.data().matches.find((m) => m.id === this.state()?.article?.content?.matchId),
   );
   protected readonly paragraphs = computed(
     () =>

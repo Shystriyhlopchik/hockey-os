@@ -7,6 +7,10 @@
     <dd>{{ vm.work().community.city }}</dd>
     <dt>Контактный адрес</dt>
     <dd>{{ vm.work().community.email }}</dd>
+    <dt>ВКонтакте</dt>
+    <dd style="overflow-wrap: anywhere">{{ vm.work().community.vkUrl || 'Ссылка скрыта' }}</dd>
+    <dt>MAX</dt>
+    <dd style="overflow-wrap: anywhere">{{ vm.work().community.maxUrl || 'Ссылка скрыта' }}</dd>
   </dl>
   <button class="btn primary" (click)="vm.open('settings')">Изменить данные</button>
 </section>

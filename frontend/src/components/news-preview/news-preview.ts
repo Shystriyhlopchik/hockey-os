@@ -19,7 +19,7 @@ export class NewsPreview {
   protected readonly state = toSignal(
     combineLatest([toObservable(this.limit), toObservable(this.retry)]).pipe(
       switchMap(([limit]) =>
-        this.api.list(1, limit).pipe(
+        this.api.list(1, limit, false, 'all', '', true).pipe(
           map((page) => ({ items: page.items, loading: false, error: '' })),
           catchError(() =>
             of({ items: [], loading: false, error: 'Не удалось загрузить новости' }),

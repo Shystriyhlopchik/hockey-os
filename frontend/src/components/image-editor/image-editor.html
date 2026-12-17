@@ -1,41 +1,17 @@
-<section
-  class="image-editor"
-  [attr.aria-label]="
-    kind() === 'player'
-      ? 'Фотография игрока'
-      : kind() === 'team-photo'
-        ? 'Фотография команды'
-        : 'Логотип команды'
-  "
->
+<section class="image-editor" [attr.aria-label]="labels()[0]">
   <div
     class="preview"
     [class.logo]="kind() === 'team'"
-    [class.team-photo]="kind() === 'team-photo'"
+    [class.team-photo]="kind() !== 'player' && kind() !== 'team'"
   >
     @if (imageUrl()) {
-      <img
-        [src]="imageUrl()"
-        [alt]="
-          kind() === 'player'
-            ? 'Предпросмотр фотографии игрока'
-            : kind() === 'team-photo'
-              ? 'Предпросмотр фотографии команды'
-              : 'Предпросмотр логотипа команды'
-        "
-      />
+      <img [src]="imageUrl()" [alt]="labels()[0]" />
     } @else {
       <span>{{ kind() !== 'team' ? 'ФОТО' : 'ЛОГО' }}</span>
     }
   </div>
   <div class="image-actions">
-    <strong>{{
-      kind() === 'player'
-        ? 'Фотография игрока'
-        : kind() === 'team-photo'
-          ? 'Фотография команды'
-          : 'Логотип команды'
-    }}</strong>
+    <strong>{{ labels()[0] }}</strong>
     <label class="btn secondary upload-button" [class.disabled]="disabled()">
       {{ imageUrl() ? 'Заменить изображение' : 'Загрузить изображение' }}
       <input
@@ -43,13 +19,7 @@
         accept="image/jpeg,image/png,image/webp"
         [disabled]="disabled()"
         (change)="choose($event)"
-        [attr.aria-label]="
-          kind() === 'player'
-            ? 'Загрузить фотографию игрока'
-            : kind() === 'team-photo'
-              ? 'Загрузить фотографию команды'
-              : 'Загрузить логотип команды'
-        "
+        [attr.aria-label]="'Загрузить ' + labels()[1]"
       />
     </label>
     @if (imageUrl()) {

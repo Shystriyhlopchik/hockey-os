@@ -159,6 +159,16 @@ try {
   assert.deepEqual((await db.query("SELECT * FROM teams")).rows, [
     { id: 1, name: "Прежняя команда" },
   ]);
+  const { CommunityFeatures1797508800000 } = req("./dist/migrations/community-features.js");
+  const communityMigration = new CommunityFeatures1797508800000();
+  await db.query("CREATE TABLE communities(id int); INSERT INTO communities VALUES (1); CREATE TABLE matches(id int, score int); INSERT INTO matches VALUES (5, 3)");
+  await communityMigration.up(runner);
+  assert.deepEqual((await db.query("SELECT * FROM matches")).rows, [{ id: 5, score: 3, broadcastUrl: "" }]);
+  assert.equal((await db.query("SELECT * FROM communities")).rows[0].vkUrl, "https://vk.ru/chhl_ru");
+  assert.equal((await db.query("SELECT id FROM officials")).rowCount, 5);
+  await communityMigration.down(runner);
+  assert.deepEqual((await db.query("SELECT * FROM matches")).rows, [{ id: 5, score: 3 }]);
+  ok("Миграция сообщества сохраняет существующие матчи и заполняет ссылки");
   await db.query("SET search_path TO public;DROP SCHEMA photo_fixture CASCADE");
   ok("Миграция фотографии сохраняет прежние команды и поддерживает откат");
   const cwd = join(temp, "server");
@@ -484,6 +494,8 @@ try {
     ),
     "secretary",
   );
+  const {checkCommunity}=await import("./community.integration.mjs");
+  await checkCommunity({api,db,ok,asset,upload,logo,played,t});
   const assets = resolve(process.env.TEAM_PROFILE_ARTIFACTS || temp);
   await mkdir(assets, { recursive: true });
   await writeFile(

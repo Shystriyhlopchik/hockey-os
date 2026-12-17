@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+const imageLabels = {
+  player: ['Фотография игрока', 'фотографию игрока'],
+  team: ['Логотип команды', 'логотип команды'],
+  'team-photo': ['Фотография команды', 'фотографию команды'],
+  gallery: ['Фотография', 'изображение'],
+  cover: ['Обложка видео (необязательно)', 'обложку видео'],
+} as const;
 @Component({
   selector: 'app-image-editor',
   standalone: true,
@@ -8,7 +15,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 })
 export class ImageEditor {
   readonly imageUrl = input<string | null>(null);
-  readonly kind = input<'player' | 'team' | 'team-photo'>('player');
+  readonly kind = input<keyof typeof imageLabels>('player');
+  protected readonly labels = computed(() => imageLabels[this.kind()]);
   readonly disabled = input(false);
   readonly fileSelected = output<File>();
   readonly removed = output<void>();

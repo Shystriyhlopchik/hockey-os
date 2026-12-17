@@ -1,111 +1,528 @@
 @if (!vm.canGlobal()) {
-  <div class="empty panel">Редактор доступен администратору сообщества и суперпользователю.</div>
+  <p class="panel">Редактор доступен администратору сообщества и суперпользователю.</p>
 } @else {
-  <div class="editor-heading">
-    <a class="back-link" routerLink="/office/news">← Все новости</a
-    ><span class="badge">{{ published() ? 'Опубликована' : 'Черновик' }}</span>
-  </div>
-  <h2>{{ id() ? 'Редактирование новости' : 'Новая новость' }}</h2>
-  @if (error()) {
-    <div class="inline-error" role="alert">{{ error() }}</div>
-  }
-  @if (notice()) {
-    <div class="message" role="status">{{ notice() }}</div>
-  }
-  @if (loading()) {
-    <p role="status">Загружаем новость…</p>
-  } @else if (!loadFailed()) {
-    <form [formGroup]="form" (ngSubmit)="save(published())">
-      <fieldset [disabled]="saving()">
-        <div class="editor-grid">
-          <div class="editor-main panel">
-            <label>Заголовок *<input formControlName="title" maxlength="200" /></label>
-            @if (form.controls.title.touched && form.controls.title.invalid) {
-              <small class="field-error">Введите заголовок от 3 до 200 символов.</small>
-            }
+  <section class="studio">
+    <header class="bar">
+      <a routerLink="/office/news">← Все новости</a>
+      <h1>{{ id ? 'Редактор новости' : 'Новая новость' }}</h1>
+      <small role="status">{{ progress() || (pending() ? 'Сохранение…' : status()) }}</small>
+      <div class="tools">
+        <button (click)="preview(view)" [disabled]="loading()">Просмотр</button>
+        <button (click)="save('draft')" [disabled]="busy || loading() || !!restoreData">
+          {{
+            d.status === 'published'
+              ? visibleOnSite
+                ? 'Снять с сайта'
+                : 'В черновики'
+              : 'Сохранить черновик'
+          }}
+        </button>
+        <button
+          class="main"
+          (click)="save('published')"
+          [disabled]="busy || loading() || !!restoreData"
+        >
+          {{ future ? 'Запланировать' : visibleOnSite ? 'Обновить' : 'Опубликовать' }}
+        </button>
+      </div>
+    </header>
+    @if (error()) {
+      <p role="alert" class="notice">{{ error() }}</p>
+    }
+    @if (restoreData) {
+      <div class="notice">
+        Во вкладке есть копия «{{ restoreData.title || 'Без заголовка' }}».
+        <button (click)="recover(true)">Восстановить</button>
+        <button (click)="recover(false)">Удалить копию</button>
+      </div>
+    }
+    @if (!loading()) {
+      <fieldset class="layout" [disabled]="busy || !!restoreData" (input)="inputChanged($event)">
+        <section class="story">
+          <div class="row">
             <label
-              >Краткий анонс<textarea formControlName="excerpt" maxlength="500" rows="3"></textarea
-              ><small>Появится в карточке новости. До 500 символов.</small></label
+              >Шаблон<select #tpl (change)="template(tpl.value); tpl.value = ''">
+                <option value="">Добавить блоки</option>
+                @for (t of templates; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select></label
             >
-            <label
-              >Текст новости *<textarea
-                formControlName="body"
-                maxlength="50000"
-                rows="18"
-              ></textarea
-              ><small>Разделяйте абзацы пустой строкой. До 50 000 символов.</small></label
-            >
-            @if (form.controls.body.touched && form.controls.body.invalid) {
-              <small class="field-error">Заполните текст новости.</small>
+            @if (!id) {
+              <label
+                >Взять за основу<select #src (change)="copy(src.value); src.value = ''">
+                  <option value="">Выберите новость</option>
+                  @for (s of stories(); track s.id) {
+                    <option [value]="s.id">{{ s.title }}</option>
+                  }
+                </select></label
+              >
             }
           </div>
-          <aside class="editor-side panel">
-            <label>Раздел *<input formControlName="category" maxlength="50" /></label>
-            @if (form.controls.category.touched && form.controls.category.invalid) {
-              <small class="field-error">Укажите раздел новости.</small>
+          <label
+            >Заголовок
+            <textarea
+              rows="2"
+              class="headline"
+              maxlength="200"
+              [(ngModel)]="d.title"
+              placeholder="О чём эта новость?"
+              [attr.aria-invalid]="!!error() && d.title.trim().length < 3"
+            ></textarea>
+          </label>
+          <div
+            class="cover"
+            (dragover)="$event.preventDefault()"
+            (drop)="$event.preventDefault(); filesDropped($event)"
+          >
+            @if (isNewsImage(d.imageUrl)) {
+              <img #cover [src]="d.imageUrl" alt="Обложка" />
+              <button (click)="crop(cover)">Обрезать по центру 16:9</button>
+              <button (click)="d.imageUrl = ''; change()">Убрать</button>
             }
             <label
-              >Адрес статьи<input
-                formControlName="slug"
-                [readOnly]="slugLocked()"
-                maxlength="200"
-                placeholder="Сформируется из заголовка"
-              /><small>{{
-                slugLocked()
-                  ? 'Зафиксирован после первой публикации.'
-                  : 'Латинские буквы, цифры и дефисы. Начните с буквы или оставьте пустым.'
-              }}</small></label
-            >
-            @if (form.controls.slug.touched && form.controls.slug.invalid) {
-              <small class="field-error">Проверьте адрес статьи.</small>
-            }
-            <label
-              >Обложка<input
+              >Обложка · перетащите фото или выберите файл
+              <input
+                #file
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
-                (change)="selectCover($event)"
-              /><small>PNG, JPEG или WebP, до 5 МБ.</small></label
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                (change)="pick(file)"
+            /></label>
+            <small>JPG, PNG, WebP, AVIF · до 5 МБ</small>
+            <details>
+              <summary>По ссылке HTTPS</summary>
+              <input
+                aria-label="Адрес обложки"
+                maxlength="1000"
+                [(ngModel)]="d.imageUrl"
+                [attr.aria-invalid]="tried && !checks[3][1]"
+              />
+            </details>
+          </div>
+          <label
+            >Краткий анонс · лента и главная
+            <textarea
+              rows="3"
+              maxlength="700"
+              [placeholder]="automaticLead || 'Возьмём начало текста автоматически'"
+              [(ngModel)]="d.lead"
+              [attr.aria-invalid]="tried && !checks[4][1]"
+            ></textarea>
+          </label>
+          <small
+            >{{ lead.length }} / 700 · {{ d.lead.trim() ? 'Свой текст' : 'Автоматически' }}</small
+          >
+          <details [open]="!!d.description">
+            <summary>Вступление · необязательно</summary>
+            <textarea
+              rows="3"
+              aria-label="Вступление"
+              maxlength="2000"
+              [(ngModel)]="d.description"
+            ></textarea>
+          </details>
+          <details [open]="!!d.invitation">
+            <summary>Завершающая фраза · необязательно</summary>
+            <textarea
+              rows="2"
+              maxlength="700"
+              aria-label="Завершающая фраза"
+              [(ngModel)]="d.invitation"
+            ></textarea>
+          </details>
+          <div class="row">
+            <h2>Содержание</h2>
+            <select
+              #special
+              aria-label="Вставить спортивный раздел"
+              (change)="sport(special.value); special.value = ''"
             >
-            @if (coverPreview(); as cover) {
-              <img class="cover-preview" [src]="cover" alt="Предпросмотр обложки" /><button
-                class="btn secondary compact"
-                type="button"
-                (click)="removeCover()"
-              >
-                Удалить обложку
-              </button>
-            } @else {
-              <p class="cover-empty">Без обложки в карточке появится символика ЧХЛ.</p>
-            }
-          </aside>
-        </div>
-        <div class="editor-actions">
-          <button class="btn secondary" type="submit">
-            {{
-              saving() ? 'Сохраняем…' : published() ? 'Сохранить изменения' : 'Сохранить черновик'
-            }}
-          </button>
-          @if (!published()) {
-            <button class="btn primary" type="button" (click)="save(true)">
-              Опубликовать на сайте ↗
+              <option value="">＋ Спортивный раздел</option>
+              @for (
+                s of [
+                  'Результат матча',
+                  'Расписание',
+                  'Турнирная таблица',
+                  'Призёры',
+                  'Домашняя арена',
+                  'Трансляция',
+                  'Документ',
+                  'Призыв к действию',
+                ];
+                track s
+              ) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          @for (b of d.blocks; track b; let i = $index) {
+            <article
+              class="block"
+              [class.invalid]="tried && !!problem(b)"
+              (dragover)="$event.preventDefault()"
+              (drop)="drop(i, $event)"
+            >
+              <div class="head">
+                <button
+                  draggable="true"
+                  (dragstart)="moved = b"
+                  (dragend)="moved = null"
+                  title="Перетащить блок"
+                >
+                  ⠿
+                </button>
+                <strong
+                  >{{ i + 1 }} ·
+                  {{ b.sportLayout ? tableNames[b.sportLayout] : kinds[b.type] }}</strong
+                >
+                <button [disabled]="$first" (click)="move(d.blocks, i, i - 1)" aria-label="Выше">
+                  ↑
+                </button>
+                <button [disabled]="$last" (click)="move(d.blocks, i, i + 1)" aria-label="Ниже">
+                  ↓
+                </button>
+                <button (click)="b.folded = !b.folded">
+                  {{ b.folded ? 'Развернуть' : 'Свернуть' }}
+                </button>
+                <details>
+                  <summary aria-label="Действия блока">•••</summary>
+                  <div class="more">
+                    <button (click)="insert(i + 1, b.type, b)">Дублировать</button>
+                    <button class="danger" (click)="discard(d.blocks, i)">Удалить</button>
+                  </div>
+                </details>
+              </div>
+              @if (!b.folded) {
+                @switch (b.type) {
+                  @case ('text') {
+                    <textarea
+                      aria-label="Текст"
+                      rows="6"
+                      placeholder="Напишите текст новости…"
+                      maxlength="50000"
+                      [(ngModel)]="b.text"
+                    ></textarea>
+                  }
+                  @case ('heading') {
+                    <input
+                      aria-label="Подзаголовок"
+                      maxlength="50000"
+                      placeholder="Подзаголовок"
+                      [(ngModel)]="b.text"
+                    />
+                  }
+                  @case ('quote') {
+                    <textarea
+                      aria-label="Цитата"
+                      maxlength="12000"
+                      rows="3"
+                      [(ngModel)]="b.text"
+                    ></textarea
+                    ><label>Автор<input maxlength="160" [(ngModel)]="b.author" /></label>
+                  }
+                  @case ('list') {
+                    @if (b.sportLayout; as sport) {
+                      @for (line of b.items; track $index; let n = $index) {
+                        <div class="sport-line">
+                          @for (col of formats[sport]; track $index; let c = $index) {
+                            <label
+                              >{{ col
+                              }}<input
+                                [ngModel]="line.split('|')[c]"
+                                (ngModelChange)="cell(b, n, c, $event)"
+                            /></label>
+                          }
+                          <button (click)="discard(b.items, n)" aria-label="Удалить строку">
+                            ×
+                          </button>
+                        </div>
+                      }
+                      <button (click)="addLine(b)" [disabled]="b.items.length >= 100">
+                        ＋ Добавить строку
+                      </button>
+                    } @else {
+                      <label
+                        >Каждый пункт с новой строки<textarea
+                          rows="5"
+                          [ngModel]="b.items.join('\n')"
+                          (ngModelChange)="b.items = $event.split('\n')"
+                        ></textarea>
+                      </label>
+                    }
+                  }
+                  @case ('image') {
+                    @if (isNewsImage(b.url)) {
+                      <img class="thumb" [src]="b.url" alt="Фото" /><button
+                        (click)="d.imageUrl = b.url; change()"
+                      >
+                        На обложку
+                      </button>
+                    }
+                    <input
+                      #image
+                      aria-label="Выбрать файл"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      (change)="pick(image, b)"
+                    />
+                    <label>Адрес фото<input maxlength="1000" [(ngModel)]="b.url" /></label>
+                    <label
+                      >Описание для доступности<input maxlength="300" [(ngModel)]="b.alt"
+                    /></label>
+                    <label>Подпись<input maxlength="500" [(ngModel)]="b.caption" /></label>
+                  }
+                  @case ('gallery') {
+                    <div
+                      class="cover"
+                      (dragover)="$event.preventDefault()"
+                      (drop)="
+                        $event.stopPropagation(); $event.preventDefault(); filesDropped($event, b)
+                      "
+                    >
+                      <label
+                        >Добавить несколько фотографий · {{ b.images.length }} / 30
+                        <input
+                          #photos
+                          multiple
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          (change)="pick(photos, b)"
+                      /></label>
+                      <button
+                        [disabled]="b.images.length >= 30"
+                        (click)="b.images.push({ url: '', alt: '', caption: '' }); change()"
+                      >
+                        По ссылке
+                      </button>
+                    </div>
+                    <div class="photos">
+                      @for (p of b.images; track p; let j = $index) {
+                        <div>
+                          @if (isNewsImage(p.url)) {
+                            <img class="thumb" [src]="p.url" alt="Снимок галереи" />
+                          }
+                          <label
+                            >Адрес снимка
+                            <input
+                              aria-label="Ссылка на фото"
+                              maxlength="1000"
+                              [(ngModel)]="p.url"
+                            />
+                          </label>
+                          <label>Описание *<input maxlength="300" [(ngModel)]="p.alt" /></label>
+                          <label>Подпись<input maxlength="500" [(ngModel)]="p.caption" /></label>
+                          <button
+                            [disabled]="$first"
+                            (click)="move(b.images, j, j - 1)"
+                            aria-label="Раньше"
+                          >
+                            ←
+                          </button>
+                          <button
+                            [disabled]="$last"
+                            (click)="move(b.images, j, j + 1)"
+                            aria-label="Позже"
+                          >
+                            →
+                          </button>
+                          <button [disabled]="!p.url" (click)="d.imageUrl = p.url; change()">
+                            На обложку
+                          </button>
+                          <button class="danger" (click)="discard(b.images, j)">Убрать</button>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @case ('video') {
+                    <label
+                      >Видео VK<input
+                        placeholder="https://vk.com/video-123_456"
+                        maxlength="1000"
+                        [(ngModel)]="b.url"
+                    /></label>
+                    <label>Подпись<input maxlength="500" [(ngModel)]="b.caption" /></label>
+                  }
+                  @case ('link') {
+                    <label
+                      >Адрес ссылки<input
+                        placeholder="https://"
+                        maxlength="1000"
+                        [(ngModel)]="b.url"
+                    /></label>
+                    <label>Название<input maxlength="240" [(ngModel)]="b.label" /></label>
+                    <label>Описание<input maxlength="700" [(ngModel)]="b.description" /></label>
+                  }
+                }
+              }
+              @if (tried && problem(b)) {
+                <small class="danger">{{ problem(b) }}</small>
+              }
+            </article>
+            <button class="add" (click)="menu = menu === i + 1 ? -1 : i + 1">
+              ＋ Добавить блок
             </button>
+            @if (menu === i + 1) {
+              <div class="choices">
+                @for (k of types; track k) {
+                  <button (click)="insert(i + 1, k)">{{ kinds[k] }}</button>
+                }
+              </div>
+            }
+          } @empty {
+            <div class="choices">
+              @for (k of types; track k) {
+                <button (click)="insert(0, k)">{{ kinds[k] }}</button>
+              }
+            </div>
           }
-          <button class="btn secondary" type="button" (click)="togglePreview()">
-            {{ preview() ? 'Закрыть предпросмотр' : 'Предпросмотр' }}
-          </button>
-        </div>
+        </section>
+        <aside>
+          <h2>Публикация</h2>
+          <div class="row">
+            <label
+              >Дата<input
+                type="date"
+                [(ngModel)]="d.publishedAt"
+                [attr.aria-invalid]="tried && !d.publishedAt"
+            /></label>
+            <label
+              >Время МСК<input
+                type="time"
+                [(ngModel)]="d.publicationTime"
+                [attr.aria-invalid]="tried && !d.publicationTime"
+            /></label>
+          </div>
+          <small>{{
+            future
+              ? visibleOnSite
+                ? 'До указанного времени новость будет скрыта'
+                : 'Появится на сайте в выбранное время'
+              : 'После публикации новость будет видна сразу'
+          }}</small>
+          <label
+            >Категория<input
+              list="categories"
+              maxlength="50"
+              [(ngModel)]="d.category"
+              [attr.aria-invalid]="tried && !checks[2][1]"
+          /></label>
+          <datalist id="categories">
+            @for (c of categories; track c) {
+              <option [value]="c"></option>
+            }
+          </datalist>
+          <label
+            >Связанный матч<select [(ngModel)]="d.eventId" (ngModelChange)="change()">
+              <option value="">Без матча</option>
+              @if (d.eventId && !selectedGame()) {
+                <option [value]="d.eventId" disabled>Матч №{{ d.eventId }} недоступен</option>
+              }
+              @for (e of events(); track e.id) {
+                <option [value]="e.id">{{ e.title }}</option>
+              }
+            </select></label
+          >
+
+          <label class="inline"
+            ><input type="checkbox" [(ngModel)]="d.isFeatured" />Выделить на главной</label
+          >
+          @if (d.isFeatured) {
+            <label
+              >Приоритет · 0 первым<input
+                type="number"
+                min="0"
+                max="99"
+                [(ngModel)]="d.featuredOrder"
+            /></label>
+          }
+          <label
+            >Адрес /news/<input
+              maxlength="200"
+              [readOnly]="!!savedStory?.slugLocked"
+              [ngModel]="d.id"
+              (ngModelChange)="setAddress($event)"
+              [attr.aria-invalid]="!!error() && !checks[1][1]"
+          /></label>
+          <small>{{
+            duplicate
+              ? 'Такой адрес уже существует'
+              : savedStory?.slugLocked
+                ? 'Адрес закреплён'
+                : 'Адрес закрепится при первой публикации'
+          }}</small>
+          <h2>Готовность</h2>
+          @for (check of checks; track check[0]) {
+            <div class="check" [class.done]="check[1]">
+              {{ check[1] ? '✓' : '○' }} {{ check[0] }}
+            </div>
+          }
+          @if (id) {
+            <a [routerLink]="['/news', savedStory?.slug]" target="_blank" [hidden]="!visibleOnSite"
+              >Открыть на сайте ↗</a
+            >
+            <details>
+              <summary>Управление</summary>
+              <button class="danger" (click)="remove()">Удалить новость</button>
+            </details>
+          }
+        </aside>
       </fieldset>
-    </form>
-    @if (preview()) {
-      <article class="editor-preview panel">
-        <span class="eyebrow">ПРЕДПРОСМОТР</span>
-        <h1>{{ previewTitle() || 'Заголовок новости' }}</h1>
-        @if (coverPreview(); as cover) {
-          <img [src]="cover" alt="" />
-        }
-        <p class="preview-excerpt">{{ previewExcerpt() }}</p>
-        <div class="preview-body">{{ previewBody() }}</div>
-      </article>
     }
-  }
+    <dialog #view (close)="previewStory = []" aria-label="Предварительный просмотр">
+      <div class="bar">
+        <button (click)="view.close()">← Вернуться</button>
+        <select aria-label="Вид" [(ngModel)]="mode">
+          <option>Статья</option>
+          <option>Лента</option>
+          <option>Главная</option>
+        </select>
+        <select aria-label="Устройство" [(ngModel)]="device">
+          <option [ngValue]="960">Компьютер</option>
+          <option [ngValue]="768">Планшет</option>
+          <option [ngValue]="390">Телефон</option>
+        </select>
+      </div>
+      <article
+        class="preview"
+        [class.feed]="mode === 'Лента'"
+        [style.max-width.px]="device"
+        [class.front]="mode === 'Главная'"
+      >
+        <small>{{ d.category }} · {{ d.publishedAt | date: 'dd.MM.yyyy' }}</small>
+        <h1>{{ d.title || 'Заголовок' }}</h1>
+        @if (isNewsImage(d.imageUrl)) {
+          <img [src]="d.imageUrl" [alt]="d.title" />
+        }
+        @if (mode !== 'Статья' || d.lead.trim()) {
+          <p>
+            {{ mode === 'Статья' ? lead : lead.length > 175 ? lead.slice(0, 175) + '…' : lead }}
+          </p>
+        }
+        @if (mode === 'Статья') {
+          @if (selectedGame(); as game) {
+            <div class="event">{{ game.title }}</div>
+          }
+          <div class="article-copy">
+            @if (d.description) {
+              <p>{{ d.description }}</p>
+            }
+            <app-news-content-view [blocks]="previewStory" [invitation]="d.invitation || ''" />
+          </div>
+        }
+      </article>
+    </dialog>
+    <dialog
+      #decision
+      class="decision"
+      aria-labelledby="question"
+      (cancel)="$event.preventDefault(); answer(false)"
+    >
+      <h2 id="question">{{ question() }}</h2>
+      <div class="decision-buttons">
+        <button autofocus (click)="answer(false)">Отмена</button>
+        <button class="main" (click)="answer(true)">{{ action() }}</button>
+      </div>
+    </dialog>
+  </section>
 }

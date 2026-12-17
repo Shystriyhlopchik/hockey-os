@@ -320,6 +320,8 @@ function createLeagueState() {
           audit: 'Журнал изменений',
           settings: 'Настройки сообщества',
           news: 'Новости',
+          officials: 'Судейская бригада',
+          media: 'Медиа',
           protocol: 'Протокол матча',
         } as any
       )[section()] || 'Кабинет'

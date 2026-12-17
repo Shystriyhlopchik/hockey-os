@@ -1,3 +1,4 @@
+import { BirthdayList } from '../../components/birthday-list/birthday-list';
 import { NewsPreview } from '../../components/news-preview/news-preview';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -22,6 +23,7 @@ import { ArenaShowcase } from '../../components/arena-showcase/arena-showcase';
     LeaderBoard,
     PartnerShowcase,
     NewsPreview,
+    BirthdayList,
     ArenaShowcase,
   ],
   templateUrl: './home-page.html',

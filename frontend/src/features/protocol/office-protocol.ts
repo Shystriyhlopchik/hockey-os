@@ -27,12 +27,21 @@ import { TeamBadge } from '../../components/team-badge/team-badge';
 import { ProtocolSheet } from '../../components/protocol-sheet/protocol-sheet';
 import { LEAGUE_STATE } from '../../core/state/league-state';
 import { newestEventEntries } from './protocol-order';
+import { OfficialSelect } from '../../components/official-select/official-select';
 import { MatchTimeInput } from '../../components/match-time-input/match-time-input';
 
 @Component({
   selector: 'app-office-protocol',
   standalone: true,
-  imports: [TeamBadge, FormsModule, RouterLink, ProtocolSheet, GoalieTable, MatchTimeInput],
+  imports: [
+    TeamBadge,
+    FormsModule,
+    RouterLink,
+    ProtocolSheet,
+    GoalieTable,
+    MatchTimeInput,
+    OfficialSelect,
+  ],
   templateUrl: './office-protocol.html',
   styleUrl: './office-protocol.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

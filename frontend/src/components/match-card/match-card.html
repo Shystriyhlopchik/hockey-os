@@ -40,7 +40,15 @@
       <strong>{{
         match().status === 'completed' ? match().homeScore + ' : ' + match().awayScore : 'VS'
       }}</strong
-      ><small>{{ match().status === 'completed' ? 'Матч окончен' : 'Начало матча' }}</small>
+      ><small>{{
+        match().broadcastUrl
+          ? match().status === 'completed'
+            ? '▶ Запись'
+            : '▶ Трансляция'
+          : match().status === 'completed'
+            ? 'Матч окончен'
+            : 'Начало матча'
+      }}</small>
     </div>
     <div>
       <app-team-link

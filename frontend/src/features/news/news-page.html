@@ -27,12 +27,25 @@
               (error)="failedCover.set(item.coverUrl)"
             />
           }
-          @if (item.excerpt) {
+          @if (item.excerpt && !item.content?.automaticLead) {
             <p class="article-excerpt">{{ item.excerpt }}</p>
           }
           <div class="article-body">
-            @for (paragraph of paragraphs(); track $index) {
-              <p>{{ paragraph }}</p>
+            @if (item.content; as content) {
+              @if (linkedMatch(); as m) {
+                <a class="btn secondary" [routerLink]="['/matches', m.id]"
+                  >Матч №{{ m.id }} · {{ vm.teamName(m.homeTeamId) }} —
+                  {{ vm.teamName(m.awayTeamId) }} ↗</a
+                >
+              }
+              @if (content.description) {
+                <p>{{ content.description }}</p>
+              }
+              <app-news-content-view [blocks]="content.blocks" [invitation]="content.invitation" />
+            } @else {
+              @for (paragraph of paragraphs(); track $index) {
+                <p>{{ paragraph }}</p>
+              }
             }
           </div>
         </article>

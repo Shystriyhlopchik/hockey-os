@@ -954,7 +954,23 @@
               name="email"
               type="email"
               [ngModel]="vm.form().email"
-              (ngModelChange)="vm.patchForm(['email'], $event)" /></label
+              (ngModelChange)="vm.patchForm(['email'], $event)"
+          /></label>
+          <label
+            >ВКонтакте<input
+              name="vkUrl"
+              type="url"
+              placeholder="https://vk.ru/…"
+              [ngModel]="vm.form().vkUrl"
+              (ngModelChange)="vm.patchForm(['vkUrl'], $event)"
+          /></label>
+          <label
+            >MAX<input
+              name="maxUrl"
+              type="url"
+              placeholder="https://max.ru/…"
+              [ngModel]="vm.form().maxUrl"
+              (ngModelChange)="vm.patchForm(['maxUrl'], $event)" /></label
           ><label
             >Описание<textarea
               name="description"

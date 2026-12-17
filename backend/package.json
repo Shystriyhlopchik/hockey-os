@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "test": "pnpm build && node --test dist/domain.test.js dist/news/news-content.test.js dist/media/media.test.js dist/schedule.test.js"
+    "test": "pnpm build && node --test dist/domain.test.js dist/news/news-content.test.js dist/media/media.test.js dist/schedule.test.js dist/community/community.test.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

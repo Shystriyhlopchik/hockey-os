@@ -74,6 +74,13 @@ export class OfficeNews {
       !window.confirm(`Снять новость «${item.title}» с публикации? Она исчезнет с сайта.`)
     )
       return;
+    if (
+      !item.published &&
+      item.publishedAt &&
+      Date.parse(item.publishedAt) > Date.now() &&
+      !window.confirm('Запланировать публикацию на указанную в редакторе дату?')
+    )
+      return;
     this.perform(this.api.publication(item, !item.published));
   }
   protected remove(item: NewsSummary) {

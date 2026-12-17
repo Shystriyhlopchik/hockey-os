@@ -45,6 +45,9 @@ export function penaltyModePatch(penalty, separate) {
   const start = penaltyStart(penalty);
   return {timingMode: separate ? 'separate' : 'start', start, ...(!separate ? {time: start} : {})};
 }
+export function officialKey(name) {
+  return name.trim().replace(/\s+/gu, ' ').toLowerCase().replace(/ё/g, 'е');
+}
 export function officialCrew(protocol) {
   return [['referee', 'Главный судья'], ...OFFICIAL_ROLES].map(([key, role]) => ({key, role,
     name: (key === 'referee' ? protocol.referee : protocol.sheet?.officials?.[key]) || '',

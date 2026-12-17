@@ -1,5 +1,5 @@
 @if (pages() > 1) {
-  <nav aria-label="Страницы новостей">
+  <nav [attr.aria-label]="label()">
     <button
       class="btn secondary compact"
       [disabled]="page() <= 1"

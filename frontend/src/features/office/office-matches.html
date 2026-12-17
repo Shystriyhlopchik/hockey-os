@@ -76,6 +76,13 @@
             <a class="btn compact primary" [routerLink]="'/office/protocol/' + m.id"
               >{{ m.status === 'completed' ? 'Открыть' : 'Заполнить' }} ↗</a
             >
+            <button
+              type="button"
+              class="btn secondary compact"
+              (click)="openBroadcast(m, broadcast)"
+            >
+              {{ m.broadcastUrl ? 'Изменить трансляцию' : '+ Трансляция' }}
+            </button>
             @if (m.status === 'scheduled') {
               <button
                 class="icon-btn"
@@ -97,3 +104,47 @@
     </tbody>
   </table>
 </div>
+<dialog #broadcast aria-labelledby="broadcast-title">
+  @if (editing(); as m) {
+    <form (ngSubmit)="saveBroadcast(broadcast, url().trim())">
+      <span class="eyebrow">Матч №{{ m.id }}</span>
+      <h2 id="broadcast-title">
+        {{ vm.teamName(m.homeTeamId) }} — {{ vm.teamName(m.awayTeamId) }}
+      </h2>
+      <label
+        >Ссылка на трансляцию или запись
+        <input
+          autofocus
+          type="url"
+          required
+          name="broadcast"
+          placeholder="https://vkvideo.ru/…"
+          maxlength="2048"
+          [ngModel]="url()"
+          (ngModelChange)="url.set($event)"
+        />
+      </label>
+      <small
+        >VK Видео, YouTube, Rutube, ОК, Twitch, Vimeo. Ссылка появится на странице матча сразу после
+        сохранения.</small
+      >
+      @if (vm.error()) {
+        <p role="alert">{{ vm.error() }}</p>
+      }
+      <div class="toolbar">
+        <button class="btn primary" [disabled]="vm.busy() || !url().trim()">Сохранить</button>
+        @if (m.broadcastUrl) {
+          <button
+            class="btn secondary"
+            type="button"
+            [disabled]="vm.busy()"
+            (click)="saveBroadcast(broadcast, '')"
+          >
+            Убрать ссылку
+          </button>
+        }
+        <button class="btn secondary" type="button" (click)="broadcast.close()">Отмена</button>
+      </div>
+    </form>
+  }
+</dialog>

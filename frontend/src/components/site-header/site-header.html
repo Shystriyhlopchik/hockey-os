@@ -1,6 +1,27 @@
 <div class="topline">
   <div>
-    <span><i></i> Чебоксары · Любительский хоккей</span><span>Сезон {{ season() }}</span>
+    <span><i></i> Чебоксары · Любительский хоккей</span>
+    <div class="networks">
+      @if (community().vkUrl) {
+        <a
+          [href]="community().vkUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Лига ВКонтакте"
+          >ВКонтакте ↗</a
+        >
+      }
+      @if (community().maxUrl) {
+        <a
+          [href]="community().maxUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Лига в MAX"
+          >MAX ↗</a
+        >
+      }
+    </div>
+    <span class="season">Сезон {{ season() }}</span>
   </div>
 </div>
 <header class="site-header">

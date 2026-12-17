@@ -1,5 +1,10 @@
 <a class="skip-link" href="#main-content">Перейти к содержимому</a>
-<app-site-header [actor]="vm.actor()" [season]="vm.seasonName()" (login)="vm.login()" />
+<app-site-header
+  [community]="vm.data().community"
+  [actor]="vm.actor()"
+  [season]="vm.seasonName()"
+  (login)="vm.login()"
+/>
 @if (vm.error()) {
   <div class="alert error" role="alert">
     <span>{{ vm.error() }}</span
